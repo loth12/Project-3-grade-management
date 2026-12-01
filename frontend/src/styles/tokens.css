@@ -1,0 +1,197 @@
+/* ==========================================================================
+   DESIGN TOKENS — GESTION SCOLAIRE
+   Brand Identity:
+   - Green Jacket (Pantone 19-6027 TCX): #005D43
+   - Fiery Red (Pantone 18-1664 TCX): #D01C1F
+   - Electric Blue Lemonade (Pantone 18-4245 TN): #0063B2
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, Cambria, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* Layout Dimensions */
+  --sidebar-width: 268px;
+  --sidebar-collapsed-width: 76px;
+  --header-height: 68px;
+
+  /* Z-index layers */
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-dropdown: 40;
+  --z-drawer: 60;
+  --z-modal: 80;
+  --z-toast: 100;
+
+  /* Transitions */
+  --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-normal: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* ==========================================================================
+   LIGHT MODE — Clean, bright, neutral-first with Pantone brand accents
+   ========================================================================== */
+:root[data-theme='light'],
+[data-theme='light'] {
+  /* Core Brand Tokens */
+  --color-primary: #005D43;
+  --color-primary-hover: #004733;
+  --color-primary-text: #005D43;
+  --color-primary-soft: rgba(0, 93, 67, 0.1);
+
+  --color-secondary: #D01C1F;
+  --color-secondary-hover: #A81417;
+  --color-secondary-text: #C4181B;
+  --color-secondary-soft: rgba(208, 28, 31, 0.1);
+
+  --color-accent: #0063B2;
+  --color-accent-hover: #004E8C;
+  --color-accent-text: #0063B2;
+  --color-accent-soft: rgba(0, 99, 178, 0.1);
+
+  /* Semantic Surface & Text Tokens */
+  --background: #F6F8F7;
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --surface-subtle: #EDF1EF;
+  --bg-input: #FFFFFF;
+  --bg-hover: rgba(0, 93, 67, 0.06);
+  --bg-active: rgba(0, 93, 67, 0.11);
+
+  --border: #DCE2DF;
+  --border-subtle: #E6EBE9;
+  --border-default: #CBD3D0;
+  --border-strong: rgba(0, 93, 67, 0.42);
+
+  --text-primary: #111615;
+  --text-secondary: #525E5B;
+  --text-muted: #727E7B;
+  --text-inverse: #FFFFFF;
+
+  /* Semantic Status Tokens */
+  --success: #005D43;
+  --success-bg: rgba(0, 93, 67, 0.1);
+  --warning: #B45309;
+  --warning-bg: rgba(180, 83, 9, 0.1);
+  --error: #D01C1F;
+  --error-bg: rgba(208, 28, 31, 0.1);
+  --info: #0063B2;
+  --info-bg: rgba(0, 99, 178, 0.1);
+
+  /* Shadows & Focus */
+  --shadow-sm: 0 1px 3px rgba(17, 22, 21, 0.06);
+  --shadow-md: 0 6px 20px rgba(17, 22, 21, 0.08);
+  --shadow-lg: 0 14px 36px rgba(17, 22, 21, 0.13);
+  --focus-ring: 0 0 0 3px rgba(0, 99, 178, 0.26);
+
+  /* Aliases for layout & components */
+  --bg-main: var(--background);
+  --bg-surface: var(--surface);
+  --bg-elevated: var(--surface-elevated);
+  --bg-subtle: var(--surface-subtle);
+  --accent-primary: var(--color-primary);
+  --accent-primary-hover: var(--color-primary-hover);
+  --accent-primary-soft: var(--color-primary-soft);
+  --status-success: var(--success);
+  --status-success-bg: var(--success-bg);
+  --status-warning: var(--warning);
+  --status-warning-bg: var(--warning-bg);
+  --status-error: var(--error);
+  --status-error-bg: var(--error-bg);
+  --status-info: var(--info);
+  --status-info-bg: var(--info-bg);
+}
+
+/* ==========================================================================
+   DARK MODE — True dark neutral (#0B0F0E) with WCAG-accessible Pantone accents
+   ========================================================================== */
+[data-theme='dark'],
+:root {
+  /* Core Brand Tokens */
+  --color-primary: #005D43;
+  --color-primary-hover: #007554;
+  --color-primary-text: #34C79B;
+  --color-primary-soft: rgba(0, 93, 67, 0.24);
+
+  --color-secondary: #D01C1F;
+  --color-secondary-hover: #E02D30;
+  --color-secondary-text: #F26365;
+  --color-secondary-soft: rgba(208, 28, 31, 0.18);
+
+  --color-accent: #0063B2;
+  --color-accent-hover: #0C77CC;
+  --color-accent-text: #56ACEE;
+  --color-accent-soft: rgba(0, 99, 178, 0.22);
+
+  /* Semantic Surface & Text Tokens */
+  --background: #0B0F0E;
+  --surface: #121918;
+  --surface-elevated: #182220;
+  --surface-subtle: #151C1A;
+  --bg-input: #0E1413;
+  --bg-hover: rgba(52, 199, 155, 0.08);
+  --bg-active: rgba(0, 93, 67, 0.28);
+
+  --border: #222E2B;
+  --border-subtle: #1C2623;
+  --border-default: #293733;
+  --border-strong: rgba(52, 199, 155, 0.45);
+
+  --text-primary: #F1F5F3;
+  --text-secondary: #9CA8A4;
+  --text-muted: #707D79;
+  --text-inverse: #FFFFFF;
+
+  /* Semantic Status Tokens */
+  --success: #34C79B;
+  --success-bg: rgba(0, 93, 67, 0.22);
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.15);
+  --error: #F26365;
+  --error-bg: rgba(208, 28, 31, 0.18);
+  --info: #56ACEE;
+  --info-bg: rgba(0, 99, 178, 0.2);
+
+  /* Shadows & Focus */
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.56);
+  --focus-ring: 0 0 0 3px rgba(86, 172, 238, 0.35);
+
+  /* Aliases for layout & components */
+  --bg-main: var(--background);
+  --bg-surface: var(--surface);
+  --bg-elevated: var(--surface-elevated);
+  --bg-subtle: var(--surface-subtle);
+  --accent-primary: var(--color-primary);
+  --accent-primary-hover: var(--color-primary-hover);
+  --accent-primary-soft: var(--color-primary-soft);
+  --status-success: var(--success);
+  --status-success-bg: var(--success-bg);
+  --status-warning: var(--warning);
+  --status-warning-bg: var(--warning-bg);
+  --status-error: var(--error);
+  --status-error-bg: var(--error-bg);
+  --status-info: var(--info);
+  --status-info-bg: var(--info-bg);
+}
