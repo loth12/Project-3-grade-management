@@ -37,4 +37,9 @@ class AcademicPeriod extends Model
     {
         return $this->hasMany(Deliberation::class);
     }
+
+    public function reportCards(): HasMany
+    {
+        return $this->hasMany(ReportCard::class);
+    }
 }
