@@ -7,14 +7,33 @@ use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AcademicPeriodController;
 use App\Http\Controllers\Api\SchoolClassController;
-
-Route::post('/login', [AuthController::class, 'login']);
+use App\Http\Controllers\Api\EducationLevelController;
+use App\Http\Controllers\Api\EducationProgramController;
+use App\Http\Controllers\Api\SpecializationController;
+use App\Http\Controllers\Api\EnrollmentController;
+use App\Http\Controllers\Api\GuardianController;
+use App\Http\Controllers\Api\StudentGuardianController;
+use App\Http\Controllers\Api\DeliberationController;
+use App\Http\Controllers\Api\DeliberationResultController;
+use App\Http\Controllers\Api\ReportCardController;
+use App\Http\Controllers\Api\ReportCardItemController;
 
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/login', [AuthController::class, 'login']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
     Route::apiResource('students', StudentController::class);
     Route::apiResource('academic-years', AcademicYearController::class);
     Route::apiResource('academic-periods', AcademicPeriodController::class);
     Route::apiResource('school-classes', SchoolClassController::class);
+    Route::apiResource('education-levels', EducationLevelController::class);
+    Route::apiResource('education-programs', EducationProgramController::class);
+    Route::apiResource('specializations', SpecializationController::class);
+    Route::apiResource('enrollments', EnrollmentController::class);
+    Route::apiResource('guardians', GuardianController::class);
+    Route::apiResource('student-guardians', StudentGuardianController::class);
+    Route::apiResource('deliberations', DeliberationController::class);
+    Route::apiResource('deliberation-results', DeliberationResultController::class);
+    Route::apiResource('report-cards', ReportCardController::class);
+    Route::apiResource('report-card-items', ReportCardItemController::class);
 });
