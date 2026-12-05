@@ -1,0 +1,415 @@
+{
+  "info": {
+    "name": "SGMS API - Teachers & Grading Scales",
+    "description": "Endpoints du module Enseignants et Barèmes de notation (Développeur 2).\n\nPrérequis : définir la variable `token` avec le jeton renvoyé par POST /api/login (voir le dossier « Auth (raccourci) »). Toutes les routes sont protégées par auth:sanctum et renvoient 401 sans jeton.\n\nCes deux dossiers sont à fusionner dans la collection commune « SGMS API » par le chef d'équipe.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      { "key": "token", "value": "{{token}}", "type": "string" }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth (raccourci)",
+      "item": [
+        {
+          "name": "Login - obtenir le jeton",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"password\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": ["{{base_url}}"],
+              "path": ["login"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Token present', () => pm.expect(json.token || json.access_token).to.be.a('string'));",
+                  "if (json.token || json.access_token) {",
+                  "    pm.collectionVariables.set('token', json.token || json.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Teachers",
+      "item": [
+        {
+          "name": "Liste des enseignants",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/teachers",
+              "host": ["{{base_url}}"],
+              "path": ["teachers"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response contains teachers.data', () => pm.expect(json.teachers).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d'un enseignant",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/teachers/:id",
+              "host": ["{{base_url}}"],
+              "path": ["teachers", ":id"],
+              "variable": [{ "key": "id", "value": "1" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contains teacher', () => pm.expect(pm.response.json()).to.have.property('teacher'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un enseignant",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Awa\",\n  \"last_name\": \"Diallo\",\n  \"phone_number\": \"+229 97 00 00 00\",\n  \"email\": \"awa.diallo@example.com\",\n  \"address\": \"Cotonou\",\n  \"specialization\": \"Mathematics\",\n  \"hire_date\": \"2024-09-01\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/teachers",
+              "host": ["{{base_url}}"],
+              "path": ["teachers"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response contains teacher', () => pm.expect(json).to.have.property('teacher'));",
+                  "if (json.teacher && json.teacher.id) {",
+                  "    pm.collectionVariables.set('teacher_id', json.teacher.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier un enseignant",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Awa\",\n  \"last_name\": \"Diallo\",\n  \"phone_number\": \"+229 97 00 00 00\",\n  \"is_active\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/teachers/:id",
+              "host": ["{{base_url}}"],
+              "path": ["teachers", ":id"],
+              "variable": [{ "key": "id", "value": "{{teacher_id}}" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contains teacher', () => pm.expect(pm.response.json()).to.have.property('teacher'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un enseignant",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/teachers/:id",
+              "host": ["{{base_url}}"],
+              "path": ["teachers", ":id"],
+              "variable": [{ "key": "id", "value": "{{teacher_id}}" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('Status code is 200 or 409', () => pm.expect([200, 409]).to.include(code));",
+                  "if (code === 409) {",
+                  "    pm.test('409 explains the dependency', () => pm.expect(pm.response.json().message).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sans jeton -> 401",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "auth": { "type": "noauth" },
+            "url": {
+              "raw": "{{base_url}}/teachers",
+              "host": ["{{base_url}}"],
+              "path": ["teachers"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Grading scales",
+      "item": [
+        {
+          "name": "Liste des barèmes",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/grading-scales",
+              "host": ["{{base_url}}"],
+              "path": ["grading-scales"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contains grading_scales.data', () => pm.expect(pm.response.json().grading_scales).to.have.property('data'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Détail d'un barème",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/grading-scales/:id",
+              "host": ["{{base_url}}"],
+              "path": ["grading-scales", ":id"],
+              "variable": [{ "key": "id", "value": "1" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response contains grading_scale', () => pm.expect(json).to.have.property('grading_scale'));",
+                  "pm.test('assessments_count is exposed', () => pm.expect(json.grading_scale).to.have.property('assessments_count'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un barème",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Barème sur 20\",\n  \"minimum_score\": 0,\n  \"maximum_score\": 20\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/grading-scales",
+              "host": ["{{base_url}}"],
+              "path": ["grading-scales"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response contains grading_scale', () => pm.expect(json).to.have.property('grading_scale'));",
+                  "if (json.grading_scale && json.grading_scale.id) {",
+                  "    pm.collectionVariables.set('grading_scale_id', json.grading_scale.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un barème invalide -> 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Barème invalide\",\n  \"minimum_score\": 20,\n  \"maximum_score\": 10\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/grading-scales",
+              "host": ["{{base_url}}"],
+              "path": ["grading-scales"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422', () => pm.response.to.have.status(422));",
+                  "pm.test('maximum_score rejected', () => pm.expect(pm.response.json().errors).to.have.property('maximum_score'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier un barème",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Barème sur 20 (révisé)\",\n  \"minimum_score\": 0,\n  \"maximum_score\": 20\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/grading-scales/:id",
+              "host": ["{{base_url}}"],
+              "path": ["grading-scales", ":id"],
+              "variable": [{ "key": "id", "value": "{{grading_scale_id}}" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response contains grading_scale', () => pm.expect(pm.response.json()).to.have.property('grading_scale'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supprimer un barème",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }],
+            "url": {
+              "raw": "{{base_url}}/grading-scales/:id",
+              "host": ["{{base_url}}"],
+              "path": ["grading-scales", ":id"],
+              "variable": [{ "key": "id", "value": "{{grading_scale_id}}" }]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const code = pm.response.code;",
+                  "pm.test('Status code is 200 or 409', () => pm.expect([200, 409]).to.include(code));",
+                  "if (code === 409) {",
+                  "    pm.test('409 explains the dependency', () => pm.expect(pm.response.json().message).to.be.a('string'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
