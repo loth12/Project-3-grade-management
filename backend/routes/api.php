@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\DeliberationController;
 use App\Http\Controllers\Api\DeliberationResultController;
 use App\Http\Controllers\Api\ReportCardController;
 use App\Http\Controllers\Api\ReportCardItemController;
+use App\Http\Controllers\Api\GradeController;
 
 Route::post('/login', [AuthController::class, 'login']);
 
@@ -37,4 +38,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('deliberation-results', DeliberationResultController::class);
     Route::apiResource('report-cards', ReportCardController::class);
     Route::apiResource('report-card-items', ReportCardItemController::class);
+
+    // Notes (Dev 3, membre A) : la saisie en lot et l'historique avant apiResource
+    Route::post('/assessments/{assessment}/grades/bulk', [GradeController::class, 'bulkStore']);
+    Route::get('/grades/{grade}/histories', [GradeController::class, 'histories']);
+    Route::apiResource('grades', GradeController::class);
 });

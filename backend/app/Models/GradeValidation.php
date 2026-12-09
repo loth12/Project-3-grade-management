@@ -3,45 +3,58 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class GradeValidation extends Model
 {
-    protected $fillable=[
+    public const PENDING = 'PENDING';
+    public const APPROVED = 'APPROVED';
+    public const REJECTED = 'REJECTED';
+
+    protected $fillable = [
         'assessment_id',
         'submitted_by',
-        'validation_by',
+        'validated_by',
         'status',
         'comments',
         'validated_at',
     ];
 
-    protected function casts():array{
-        return[
-            'validation_at'=>'datetime',
+    protected function casts(): array
+    {
+        return [
+            'validated_at' => 'datetime',
         ];
     }
 
-    public const PENDING='PENDING';
-    public const APPROVED='APPROVED';
-    public const REJECTED='REJECRED';
-
-    public function assessment():BelongTo
+    public function assessment(): BelongsTo
     {
-        return $this->belongsTo(Assessment::class);
+        return $this->belongsTo(Assessment::class, 'assessment_id');
     }
 
-    public function submitter():BelongTo
+    /**
+     * L'utilisateur qui a soumis les notes.
+     */
+    public function submitter(): BelongsTo
     {
-        return $this->belongsTo(User::class,'Validation_by');
+        return $this->belongsTo(User::class, 'submitted_by');
     }
 
-    public function isPending():bool
+    /**
+     * L'utilisateur qui a approuvé ou rejeté.
+     */
+    public function validator(): BelongsTo
     {
-        return $this->status===self::PENDING;
+        return $this->belongsTo(User::class, 'validated_by');
     }
 
-    public function isApproved():bool
+    public function isPending(): bool
     {
-        return $this->status===self::APPROVED;
+        return $this->status === self::PENDING;
+    }
+
+    public function isApproved(): bool
+    {
+        return $this->status === self::APPROVED;
     }
 }

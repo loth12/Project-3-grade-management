@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\Assessment;
+use App\Models\Grade;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreGradeRequest extends FormRequest
+{
+    /**
+     * L'accès est déjà protégé par le middleware auth:sanctum.
+     */
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Règles de saisie d'une note.
+     */
+    public function rules(): array
+    {
+        // On charge l'évaluation pour connaître sa classe et sa note maximale.
+        $assessment = Assessment::find($this->input('assessment_id'));
+
+        return [
+            'assessment_id' => ['required', 'integer', 'exists:assessments,id'],
+
+            // L'élève doit être inscrit dans la classe de l'évaluation,
+            // et ne pas avoir déjà une note pour cette évaluation.
+            'enrollment_id' => [
+                'required',
+                'integer',
+                Rule::exists('enrollments', 'id')->where('class_id', $assessment?->class_id),
+                Rule::unique('grades', 'enrollment_id')->where('assessment_id', $assessment?->id),
+            ],
+
+            'status' => ['required', Rule::in(Grade::STATUSES)],
+
+            // Note obligatoire si GRADED, interdite sinon, entre 0 et la note maximale.
+            'score' => [
+                'required_if:status,'.Grade::STATUS_GRADED,
+                'prohibited_unless:status,'.Grade::STATUS_GRADED,
+                'nullable',
+                'numeric',
+                'min:0',
+                'max:'.($assessment?->max_score ?? 0),
+            ],
+
+            'comments' => ['nullable', 'string'],
+        ];
+    }
+}
