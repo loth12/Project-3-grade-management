@@ -8,12 +8,11 @@ class AssessmentType extends Model
 {
     protected $fillable=[
         'name',
-         'code',
          'description',
     ];
 
-    public functon assessments()
+    public function assessments()
     { 
-        return $this->hasMany(Assessment::class)
+        return $this->hasMany(Assessment::class);
     }
 }
