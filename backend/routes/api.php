@@ -19,6 +19,8 @@ use App\Http\Controllers\Api\DeliberationResultController;
 use App\Http\Controllers\Api\ReportCardController;
 use App\Http\Controllers\Api\ReportCardItemController;
 use App\Http\Controllers\Api\GradeController;
+use App\Http\Controllers\AssessmentController;
+use App\Http\Controllers\AssessmentTypeController;
 
 // Public authentication routes.
 Route::post('/register', [AuthController::class, 'register']);
@@ -55,6 +57,10 @@ Route::middleware('auth:sanctum')->group(function () {
         'report-card-items/{report_card_item}',
         [ReportCardItemController::class, 'update']
     );
+
+    // Évaluations (Dev 3, membre B)
+    Route::apiResource('assessment-types', AssessmentTypeController::class);
+    Route::apiResource('assessments', AssessmentController::class);
 
     // Notes (Dev 3, membre A) : la saisie en lot et l'historique avant apiResource
     Route::post('/assessments/{assessment}/grades/bulk', [GradeController::class, 'bulkStore']);
