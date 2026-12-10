@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Validator;
 use Illuminate\Validation\Rule;
 
 class UpdateStudentGuardianRequest extends FormRequest
@@ -17,27 +19,10 @@ class UpdateStudentGuardianRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
-     *
-     * Only the fields provided in the request will be validated.
-     *
-     * @return array<string, mixed>
      */
     public function rules(): array
     {
-        // Retrieve the student-guardian association being updated.
-        $studentGuardian = $this->route('student_guardian');
-
-        // Use the submitted student ID if provided;
-        // otherwise, retain the student ID from the existing association.
-        // This ensures the uniqueness check uses the correct student.
-        $studentId = $this->input(
-            'student_id',
-            $studentGuardian->student_id
-        );
-
         return [
-            // Validate the student only when the field is provided.
-            // The selected student must exist in the students table.
             'student_id' => [
                 'sometimes',
                 'required',
@@ -45,21 +30,13 @@ class UpdateStudentGuardianRequest extends FormRequest
                 'exists:students,id',
             ],
 
-            // Validate the guardian only when the field is provided.
-            // A guardian cannot be associated with the same student more than once.
-            // Ignore the current association when checking uniqueness.
             'guardian_id' => [
                 'sometimes',
                 'required',
                 'integer',
                 'exists:guardians,id',
-                Rule::unique('student_guardians', 'guardian_id')
-                    ->where('student_id', $studentId)
-                    ->ignore($studentGuardian),
             ],
 
-            // The relationship must be one of the values
-            // permitted by the database constraint.
             'relationship' => [
                 'sometimes',
                 'required',
@@ -80,13 +57,60 @@ class UpdateStudentGuardianRequest extends FormRequest
                 ]),
             ],
 
-            // Indicates whether this guardian is the student's primary contact.
-            // Only strict boolean values (true or false) are accepted.
             'is_primary_contact' => [
                 'sometimes',
                 'required',
                 'boolean:strict',
             ],
+        ];
+    }
+
+    /**
+     * Validate that the resulting student-guardian pair is unique.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if (
+                    !$this->exists('student_id')
+                    && !$this->exists('guardian_id')
+                ) {
+                    return;
+                }
+
+                if (
+                    $validator->errors()->has('student_id')
+                    || $validator->errors()->has('guardian_id')
+                ) {
+                    return;
+                }
+
+                $studentGuardian = $this->route('student_guardian');
+
+                $studentId = $this->input(
+                    'student_id',
+                    $studentGuardian->student_id
+                );
+
+                $guardianId = $this->input(
+                    'guardian_id',
+                    $studentGuardian->guardian_id
+                );
+
+                $duplicate = DB::table('student_guardians')
+                    ->where('student_id', $studentId)
+                    ->where('guardian_id', $guardianId)
+                    ->where('id', '!=', $studentGuardian->id)
+                    ->exists();
+
+                if ($duplicate) {
+                    $validator->errors()->add(
+                        'guardian_id',
+                        'This guardian is already associated with this student.'
+                    );
+                }
+            },
         ];
     }
 }

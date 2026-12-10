@@ -23,29 +23,45 @@ class UpdateAcademicYearRequest extends FormRequest
      */
     public function rules(): array
     {
-        // Get the ID of the academic year being updated.
-        $academicYearId = $this->route('academic_year')->id;
+        // Get the academic year being updated.
+        $academicYear = $this->route('academic_year');
+
+        // Use submitted dates when provided, otherwise use existing dates.
+        $startDate = $this->input('start_date', $academicYear->start_date);
+        $endDate = $this->input('end_date', $academicYear->end_date);
 
         return [
             // Academic year name must be unique, excluding the current record.
             'name' => [
+                'sometimes',
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('academic_years', 'name')->ignore($academicYearId),
+                Rule::unique('academic_years', 'name')->ignore($academicYear->id),
             ],
 
-            // Both dates are required.
+            // Start date must be earlier than the effective end date.
             'start_date' => [
+                'sometimes',
                 'required',
                 'date',
+                function ($attribute, $value, $fail) use ($endDate) {
+                    if (strtotime($value) >= strtotime($endDate)) {
+                        $fail('The start date must be earlier than the end date.');
+                    }
+                },
             ],
 
-            // End date must be later than the start date.
+            // End date must be later than the effective start date.
             'end_date' => [
+                'sometimes',
                 'required',
                 'date',
-                'after:start_date',
+                function ($attribute, $value, $fail) use ($startDate) {
+                    if (strtotime($value) <= strtotime($startDate)) {
+                        $fail('The end date must be later than the start date.');
+                    }
+                },
             ],
 
             // Optional: must be a boolean when provided.

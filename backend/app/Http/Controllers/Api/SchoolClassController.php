@@ -7,17 +7,29 @@ use App\Http\Requests\StoreSchoolClassRequest;
 use App\Http\Requests\UpdateSchoolClassRequest;
 use App\Models\SchoolClass;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class SchoolClassController extends Controller
 {
     /**
-     * Display a paginated list of school classes.
-     *
-     * Load the related education level, program, specialization,
-     * and academic year to avoid additional queries when returning the classes.
+     * Ensure that only administrators can manage school classes.
      */
-    public function index(): JsonResponse
+    private function authorizeAdmin(Request $request): void
     {
+        abort_unless(
+            $request->user()?->role === 'ADMIN',
+            403,
+            'Only administrators can manage school classes.'
+        );
+    }
+
+    /**
+     * Display a paginated list of school classes.
+     */
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+
         $schoolClasses = SchoolClass::with([
             'educationLevel',
             'educationProgram',
@@ -32,20 +44,16 @@ class SchoolClassController extends Controller
 
     /**
      * Store a newly created school class.
-     *
-     * The StoreSchoolClassRequest validates the submitted data
-     * before the class is created.
      */
     public function store(StoreSchoolClassRequest $request): JsonResponse
     {
-        // Retrieve only the validated request data.
+        $this->authorizeAdmin($request);
+
         $validatedClass = $request->validated();
 
-        // Create the school class.
         $schoolClass = SchoolClass::create($validatedClass);
 
-        // Load the related records before returning the response.
-        $schoolClass->load([
+       $schoolClass->refresh()->load([
             'educationLevel',
             'educationProgram',
             'specialization',
@@ -60,12 +68,13 @@ class SchoolClassController extends Controller
 
     /**
      * Display the specified school class.
-     *
-     * Laravel automatically retrieves the class through route model binding.
      */
-    public function show(SchoolClass $schoolClass): JsonResponse
-    {
-        // Load the related records for the requested class.
+    public function show(
+        Request $request,
+        SchoolClass $schoolClass
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
         $schoolClass->load([
             'educationLevel',
             'educationProgram',
@@ -80,22 +89,17 @@ class SchoolClassController extends Controller
 
     /**
      * Update the specified school class.
-     *
-     * The UpdateSchoolClassRequest validates the submitted data
-     * before the existing class is updated.
      */
     public function update(
         UpdateSchoolClassRequest $request,
         SchoolClass $schoolClass
     ): JsonResponse {
-        // Retrieve only the validated request data.
+        $this->authorizeAdmin($request);
+
         $validatedClass = $request->validated();
 
-        // Update the existing school class.
         $schoolClass->update($validatedClass);
 
-        // Refresh the model to retrieve its latest database values,
-        // then load its related records for the response.
         $schoolClass->refresh()->load([
             'educationLevel',
             'educationProgram',
@@ -111,13 +115,14 @@ class SchoolClassController extends Controller
 
     /**
      * Delete the specified school class.
-     *
-     * A class cannot be deleted if it has associated enrollments,
-     * class subjects, assessments, or deliberations.
      */
-    public function destroy(SchoolClass $schoolClass): JsonResponse
-    {
-        // Check whether the class is referenced by dependent records.
+    public function destroy(
+        Request $request,
+        SchoolClass $schoolClass
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
+        // Prevent deletion if dependent records exist.
         if (
             $schoolClass->enrollments()->exists() ||
             $schoolClass->classSubjects()->exists() ||
@@ -129,7 +134,6 @@ class SchoolClassController extends Controller
             ], 409);
         }
 
-        // Delete the class if no dependent records exist.
         $schoolClass->delete();
 
         return response()->json([

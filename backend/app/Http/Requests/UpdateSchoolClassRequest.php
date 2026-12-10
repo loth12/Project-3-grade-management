@@ -2,14 +2,14 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-use App\Models\Specialization;
 use App\Models\SchoolClass;
+use App\Models\Specialization;
+use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateSchoolClassRequest extends FormRequest
 {
     /**
-     * Determine whether the user is authorized to make this request.
+     * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
@@ -22,36 +22,36 @@ class UpdateSchoolClassRequest extends FormRequest
     public function rules(): array
     {
         return [
-            // Every class must belong to an existing education level.
             'education_level_id' => [
+                'sometimes',
                 'required',
                 'integer',
                 'exists:education_levels,id',
             ],
 
-            // An education program is optional.
             'education_program_id' => [
+                'sometimes',
                 'nullable',
                 'integer',
                 'exists:education_programs,id',
             ],
 
-            // A specialization is optional but must belong to the selected program.
             'specialization_id' => [
+                'sometimes',
                 'nullable',
                 'integer',
                 'exists:specializations,id',
             ],
 
-            // Every class must belong to an existing academic year.
             'academic_year_id' => [
+                'sometimes',
                 'required',
                 'integer',
                 'exists:academic_years,id',
             ],
 
-            // Optional section identifier (A, B, C, etc.).
             'section' => [
+                'sometimes',
                 'nullable',
                 'string',
                 'max:255',
@@ -60,42 +60,53 @@ class UpdateSchoolClassRequest extends FormRequest
     }
 
     /**
-     * Perform additional validation after the standard rules have been checked.
+     * Perform additional validation after the standard rules.
      */
     public function after(): array
     {
         return [
             function ($validator) {
 
-                // Stop custom validation if any configuration field
-                // has already failed its basic validation.
-                if (
-                    $validator->errors()->has('education_level_id') ||
-                    $validator->errors()->has('education_program_id') ||
-                    $validator->errors()->has('specialization_id') ||
-                    $validator->errors()->has('academic_year_id') ||
-                    $validator->errors()->has('section')
-                ) {
-                    return;
-                }
-
-                // Retrieve the class currently being updated.
+                // Retrieve the class being updated.
                 $schoolClass = $this->route('school_class');
 
-                // Ensure the current class is available.
                 if (!$schoolClass instanceof SchoolClass) {
                     return;
                 }
 
-                // Retrieve the submitted class configuration.
-                $educationLevelId = $this->input('education_level_id');
-                $educationProgramId = $this->input('education_program_id');
-                $specializationId = $this->input('specialization_id');
-                $academicYearId = $this->input('academic_year_id');
-                $section = $this->input('section');
+                // Skip custom validation if submitted fields have errors.
+                if ($validator->errors()->any()) {
+                    return;
+                }
 
-                // A specialization cannot be assigned without an education program.
-                if ($specializationId && !$educationProgramId) {
+                // Use submitted values or fall back to existing values.
+                $educationLevelId = $this->input(
+                    'education_level_id',
+                    $schoolClass->education_level_id
+                );
+
+                $educationProgramId = $this->input(
+                    'education_program_id',
+                    $schoolClass->education_program_id
+                );
+
+                $specializationId = $this->input(
+                    'specialization_id',
+                    $schoolClass->specialization_id
+                );
+
+                $academicYearId = $this->input(
+                    'academic_year_id',
+                    $schoolClass->academic_year_id
+                );
+
+                $section = $this->input(
+                    'section',
+                    $schoolClass->section
+                );
+
+                // A specialization requires an education program.
+                if ($specializationId !== null && $educationProgramId === null) {
                     $validator->errors()->add(
                         'specialization_id',
                         'A specialization requires an education program.'
@@ -104,9 +115,8 @@ class UpdateSchoolClassRequest extends FormRequest
                     return;
                 }
 
-                // Verify that the selected specialization belongs to the selected program.
-                if ($specializationId && $educationProgramId) {
-
+                // Ensure the specialization belongs to the selected program.
+                if ($specializationId !== null) {
                     $found = Specialization::where('id', $specializationId)
                         ->where('education_program_id', $educationProgramId)
                         ->exists();
@@ -122,13 +132,19 @@ class UpdateSchoolClassRequest extends FormRequest
                 }
 
                 // Search for another class with the same configuration.
-                // Exclude the current class to prevent it from matching itself.
-                $duplicateQuery = SchoolClass::where('id', '!=', $schoolClass->id)
-                    ->where('education_level_id', $educationLevelId)
-                    ->where('academic_year_id', $academicYearId);
+                $duplicateQuery = SchoolClass::where(
+                    'id',
+                    '!=',
+                    $schoolClass->id
+                )->where(
+                    'education_level_id',
+                    $educationLevelId
+                )->where(
+                    'academic_year_id',
+                    $academicYearId
+                );
 
-                // Match the education program, including NULL when none is selected.
-                if ($educationProgramId) {
+                if ($educationProgramId !== null) {
                     $duplicateQuery->where(
                         'education_program_id',
                         $educationProgramId
@@ -137,8 +153,7 @@ class UpdateSchoolClassRequest extends FormRequest
                     $duplicateQuery->whereNull('education_program_id');
                 }
 
-                // Match the specialization, including NULL when none is selected.
-                if ($specializationId) {
+                if ($specializationId !== null) {
                     $duplicateQuery->where(
                         'specialization_id',
                         $specializationId
@@ -147,14 +162,12 @@ class UpdateSchoolClassRequest extends FormRequest
                     $duplicateQuery->whereNull('specialization_id');
                 }
 
-                // Match the section, including NULL when none is provided.
-                if ($section) {
+                if ($section !== null) {
                     $duplicateQuery->where('section', $section);
                 } else {
                     $duplicateQuery->whereNull('section');
                 }
 
-                // Reject the update if another class has the same configuration.
                 if ($duplicateQuery->exists()) {
                     $validator->errors()->add(
                         'section',

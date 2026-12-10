@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -6,19 +7,37 @@ use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Student;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class StudentController extends Controller
 {
     /**
+     * Ensure that only administrators can manage student records.
+     */
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless(
+            $request->user()?->role === 'ADMIN',
+            403,
+            'Only administrators can manage student records.'
+        );
+    }
+
+    /**
      * Display a paginated list of students.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $students = Student::latest()->paginate(15);
+        $this->authorizeAdmin($request);
+
+        $students = Student::query()
+            ->latest()
+            ->paginate(15);
 
         return response()->json([
             'students' => $students,
-        ], 200);
+        ]);
     }
 
     /**
@@ -26,7 +45,8 @@ class StudentController extends Controller
      */
     public function store(StoreStudentRequest $request): JsonResponse
     {
-        // Create a student using validated data only.
+        $this->authorizeAdmin($request);
+
         $student = Student::create($request->validated());
 
         return response()->json([
@@ -38,45 +58,65 @@ class StudentController extends Controller
     /**
      * Display a specific student.
      */
-    public function show(Student $student): JsonResponse
-    {
+    public function show(
+        Request $request,
+        Student $student
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
         return response()->json([
             'student' => $student,
-        ], 200);
+        ]);
     }
 
     /**
      * Update an existing student's information.
      */
-    public function update(UpdateStudentRequest $request, Student $student): JsonResponse
-    {
-        // Retrieve validated data and update the existing student.
-        $validatedData = $request->validated();
-        $student->update($validatedData);
+    public function update(
+        UpdateStudentRequest $request,
+        Student $student
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
+        $student->update($request->validated());
 
         return response()->json([
             'message' => 'Student information updated successfully.',
             'student' => $student->fresh(),
-        ], 200);
+        ]);
     }
 
     /**
      * Delete an existing student.
      */
-    public function destroy(Student $student): JsonResponse
-    {
-        // Check whether the student has existing enrollments.
+    public function destroy(
+        Request $request,
+        Student $student
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
+        // A student with enrollments cannot be deleted.
         if ($student->enrollments()->exists()) {
             return response()->json([
                 'message' => 'Student cannot be deleted because they have existing enrollments.',
             ], 409);
         }
 
-        // Delete the student record if no enrollments exist.
+        // A student with guardian relationships cannot be deleted.
+        $hasGuardians = DB::table('student_guardians')
+            ->where('student_id', $student->id)
+            ->exists();
+
+        if ($hasGuardians) {
+            return response()->json([
+                'message' => 'Student cannot be deleted because they have associated guardians.',
+            ], 409);
+        }
+
         $student->delete();
 
         return response()->json([
             'message' => 'Student deleted successfully.',
-        ], 200);
+        ]);
     }
 }
