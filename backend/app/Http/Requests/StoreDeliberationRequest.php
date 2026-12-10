@@ -3,7 +3,10 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+use Carbon\Carbon;
 
 class StoreDeliberationRequest extends FormRequest
 {
@@ -17,21 +20,16 @@ class StoreDeliberationRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
      */
     public function rules(): array
     {
         return [
-            // The deliberation must reference an existing academic period.
             'academic_period_id' => [
                 'required',
                 'integer',
                 'exists:academic_periods,id',
             ],
 
-            // The deliberation must reference an existing class.
-            // A class can have only one deliberation per academic period.
             'class_id' => [
                 'required',
                 'integer',
@@ -40,32 +38,77 @@ class StoreDeliberationRequest extends FormRequest
                     ->where('academic_period_id', $this->input('academic_period_id')),
             ],
 
-            // The user responsible for conducting the deliberation must exist.
+            // The authenticated administrator is assigned automatically.
             'conducted_by' => [
-                'required',
-                'integer',
-                'exists:users,id',
+                'prohibited',
             ],
 
-            // The deliberation must have a valid date.
             'deliberation_date' => [
                 'required',
                 'date',
             ],
 
-            // The deliberation status must be one of the values
-            // permitted by the database constraint.
             'status' => [
                 'required',
                 'string',
                 Rule::in(['DRAFT', 'COMPLETED']),
             ],
 
-            // General comments about the deliberation are optional.
             'comments' => [
                 'nullable',
                 'string',
             ],
+        ];
+    }
+
+    /**
+     * Validate the academic period, class and deliberation date together.
+     */
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                if (
+                    $validator->errors()->has('academic_period_id')
+                    || $validator->errors()->has('class_id')
+                    || $validator->errors()->has('deliberation_date')
+                ) {
+                    return;
+                }
+
+                $period = DB::table('academic_periods')
+                    ->where('id', $this->input('academic_period_id'))
+                    ->first();
+
+                $schoolClass = DB::table('classes')
+                    ->where('id', $this->input('class_id'))
+                    ->first();
+
+                if (!$period || !$schoolClass) {
+                    return;
+                }
+
+                if ($period->academic_year_id != $schoolClass->academic_year_id) {
+                    $validator->errors()->add(
+                        'academic_period_id',
+                        'The academic period must belong to the selected class academic year.'
+                    );
+
+                    return;
+                }
+
+                $date = Carbon::parse($this->input('deliberation_date'));
+
+                if (
+                    $date->lt(Carbon::parse($period->start_date))
+                    || $date->gt(Carbon::parse($period->end_date))
+                ) {
+                    $validator->errors()->add(
+                        'deliberation_date',
+                        'The deliberation date must fall within the selected academic period.'
+                    );
+                }
+            },
         ];
     }
 }

@@ -7,15 +7,30 @@ use App\Models\AcademicYear;
 use App\Http\Requests\StoreAcademicYearRequest;
 use App\Http\Requests\UpdateAcademicYearRequest;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AcademicYearController extends Controller
 {
     /**
+     * Ensure that only administrators can manage academic years.
+     */
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless(
+            $request->user()?->role === 'ADMIN',
+            403,
+            'Only administrators can manage academic years.'
+        );
+    }
+
+    /**
      * Display a listing of the resource.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
+        $this->authorizeAdmin($request);
+
         $academic_years = AcademicYear::latest()->paginate(15);
 
         return response()->json([
@@ -28,6 +43,8 @@ class AcademicYearController extends Controller
      */
     public function store(StoreAcademicYearRequest $request): JsonResponse
     {
+        $this->authorizeAdmin($request);
+
         $validated_year = $request->validated();
 
         $shouldBeActive = $validated_year['is_active'] ?? true;
@@ -52,8 +69,10 @@ class AcademicYearController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(AcademicYear $academicYear): JsonResponse
+    public function show(Request $request, AcademicYear $academicYear): JsonResponse
     {
+        $this->authorizeAdmin($request);
+
         return response()->json([
             'academic_year' => $academicYear,
         ], 200);
@@ -66,6 +85,8 @@ class AcademicYearController extends Controller
         UpdateAcademicYearRequest $request,
         AcademicYear $academicYear
     ): JsonResponse {
+        $this->authorizeAdmin($request);
+
         $validated_year = $request->validated();
 
         $shouldBeActive = $validated_year['is_active'] ?? $academicYear->is_active;
@@ -96,8 +117,10 @@ class AcademicYearController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(AcademicYear $academicYear): JsonResponse
+    public function destroy(Request $request, AcademicYear $academicYear): JsonResponse
     {
+        $this->authorizeAdmin($request);
+
         if ($academicYear->is_active) {
             return response()->json([
                 'message' => 'Cannot delete an active academic year.',
@@ -121,4 +144,3 @@ class AcademicYearController extends Controller
         ], 200);
     }
 }
-

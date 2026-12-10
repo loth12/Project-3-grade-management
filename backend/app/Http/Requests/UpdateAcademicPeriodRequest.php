@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
+use App\Models\AcademicPeriod;
+use App\Models\AcademicYear;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
-use App\Models\AcademicYear;
-use App\Models\AcademicPeriod;
 
 class UpdateAcademicPeriodRequest extends FormRequest
 {
@@ -23,41 +22,64 @@ class UpdateAcademicPeriodRequest extends FormRequest
      */
     public function rules(): array
     {
-        // Retrieve the academic year selected in the request.
-        $academicYear = AcademicYear::find($this->input('academic_year_id'));
-
-        // Retrieve the academic period being updated.
         $academicPeriod = $this->route('academic_period');
 
-        // Define the validation rules.
+        // Use submitted values or fall back to existing values.
+        $academicYearId = $this->input(
+            'academic_year_id',
+            $academicPeriod->academic_year_id
+        );
+
+        $startDate = $this->input(
+            'start_date',
+            $academicPeriod->start_date
+        );
+
+        $endDate = $this->input(
+            'end_date',
+            $academicPeriod->end_date
+        );
+
+        // Retrieve the effective academic year.
+        $academicYear = AcademicYear::find($academicYearId);
+
         $rules = [
             'academic_year_id' => [
+                'sometimes',
                 'required',
                 'integer',
                 'exists:academic_years,id',
             ],
 
-            // Period names must be unique within the same academic year,
-            // excluding the current period being updated.
             'name' => [
+                'sometimes',
                 'required',
                 'string',
                 'max:255',
                 Rule::unique('academic_periods', 'name')
-                    ->where('academic_year_id', $this->input('academic_year_id'))
+                    ->where('academic_year_id', $academicYearId)
                     ->ignore($academicPeriod->id),
             ],
 
-            'start_date' => ['required', 'date'],
+            'start_date' => [
+                'sometimes',
+                'required',
+                'date',
+            ],
 
-            // The end date must be after the start date.
-            'end_date' => ['required', 'date', 'after:start_date'],
+            'end_date' => [
+                'sometimes',
+                'required',
+                'date',
+            ],
         ];
 
-        // Ensure both dates fall within the selected academic year.
+        // Validate the effective date range against the academic year.
         if ($academicYear) {
             $rules['start_date'][] = 'after_or_equal:' . $academicYear->start_date;
             $rules['start_date'][] = 'before_or_equal:' . $academicYear->end_date;
+
+            $rules['end_date'][] = 'after_or_equal:' . $academicYear->start_date;
             $rules['end_date'][] = 'before_or_equal:' . $academicYear->end_date;
         }
 
@@ -71,34 +93,50 @@ class UpdateAcademicPeriodRequest extends FormRequest
     {
         return [
             function ($validator) {
+                $academicPeriod = $this->route('academic_period');
 
-                // Skip overlap validation if essential fields have errors.
+                // Skip overlap validation if submitted fields have errors.
                 if (
                     $validator->errors()->has('academic_year_id') ||
-                    $validator->errors()->has('name') ||
                     $validator->errors()->has('start_date') ||
                     $validator->errors()->has('end_date')
                 ) {
                     return;
                 }
 
-                // Retrieve the academic period being updated.
-                $academicPeriod = $this->route('academic_period');
+                // Retrieve submitted values or existing values.
+                $academicYearId = $this->input(
+                    'academic_year_id',
+                    $academicPeriod->academic_year_id
+                );
 
-                // Retrieve the submitted values.
-                $academicYearId = $this->input('academic_year_id');
-                $newStart = $this->input('start_date');
-                $newEnd = $this->input('end_date');
+                $newStart = $this->input(
+                    'start_date',
+                    $academicPeriod->start_date
+                );
 
-                // Check for overlapping periods in the same academic year,
-                // excluding the current period.
+                $newEnd = $this->input(
+                    'end_date',
+                    $academicPeriod->end_date
+                );
+
+                // Ensure the end date is later than the start date.
+                if (strtotime($newEnd) <= strtotime($newStart)) {
+                    $validator->errors()->add(
+                        'end_date',
+                        'The end date must be later than the start date.'
+                    );
+
+                    return;
+                }
+
+                // Check for overlapping periods, excluding the current period.
                 $overlap = AcademicPeriod::where('academic_year_id', $academicYearId)
                     ->where('id', '!=', $academicPeriod->id)
                     ->where('start_date', '<=', $newEnd)
                     ->where('end_date', '>=', $newStart)
                     ->exists();
 
-                // Add a validation error if an overlap is found.
                 if ($overlap) {
                     $validator->errors()->add(
                         'start_date',

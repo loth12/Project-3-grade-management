@@ -1,8 +1,9 @@
-<?php
 
+<?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\StudentController;
 use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AcademicPeriodController;
@@ -19,11 +20,20 @@ use App\Http\Controllers\Api\ReportCardController;
 use App\Http\Controllers\Api\ReportCardItemController;
 use App\Http\Controllers\Api\GradeController;
 
+// Public authentication routes.
+Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
+// Protected routes requiring authentication.
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+
+    // User account management.
+    Route::apiResource('users', UserController::class)
+        ->only(['index', 'show', 'update']);
+
+    // Academic management.
     Route::apiResource('students', StudentController::class);
     Route::apiResource('academic-years', AcademicYearController::class);
     Route::apiResource('academic-periods', AcademicPeriodController::class);
@@ -36,8 +46,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('student-guardians', StudentGuardianController::class);
     Route::apiResource('deliberations', DeliberationController::class);
     Route::apiResource('deliberation-results', DeliberationResultController::class);
+    Route::post(
+        'report-cards/{report_card}/publish',
+        [ReportCardController::class, 'publish']
+    );
     Route::apiResource('report-cards', ReportCardController::class);
-    Route::apiResource('report-card-items', ReportCardItemController::class);
+    Route::patch(
+        'report-card-items/{report_card_item}',
+        [ReportCardItemController::class, 'update']
+    );
 
     // Notes (Dev 3, membre A) : la saisie en lot et l'historique avant apiResource
     Route::post('/assessments/{assessment}/grades/bulk', [GradeController::class, 'bulkStore']);

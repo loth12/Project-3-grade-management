@@ -2,11 +2,10 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
-use Illuminate\Validation\Rule;
-use Illuminate\Foundation\Http\FormRequest;
-use App\Models\AcademicYear;
 use App\Models\AcademicPeriod;
+use App\Models\AcademicYear;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAcademicPeriodRequest extends FormRequest
 {
@@ -23,11 +22,11 @@ class StoreAcademicPeriodRequest extends FormRequest
      */
     public function rules(): array
     {
-        // Retrieve the academic year selected by the user.
-        // This can return null if the submitted ID doesn't exist.
-        $academicYear = AcademicYear::find($this->input('academic_year_id'));
+        // Retrieve the selected academic year.
+        $academicYear = AcademicYear::find(
+            $this->input('academic_year_id')
+        );
 
-        // Define the basic validation rules.
         $rules = [
             'academic_year_id' => [
                 'required',
@@ -44,13 +43,19 @@ class StoreAcademicPeriodRequest extends FormRequest
                     ->where('academic_year_id', $this->input('academic_year_id')),
             ],
 
-            'start_date' => ['required', 'date'],
+            'start_date' => [
+                'required',
+                'date',
+            ],
 
-            // The period must end after it starts.
-            'end_date' => ['required', 'date', 'after:start_date'],
+            'end_date' => [
+                'required',
+                'date',
+                'after:start_date',
+            ],
         ];
 
-        // Apply academic-year date boundaries only if the academic year exists.
+        // Ensure the period falls within the academic year's boundaries.
         if ($academicYear) {
             $rules['start_date'][] = 'after_or_equal:' . $academicYear->start_date;
             $rules['start_date'][] = 'before_or_equal:' . $academicYear->end_date;
@@ -67,8 +72,7 @@ class StoreAcademicPeriodRequest extends FormRequest
     {
         return [
             function ($validator) {
-
-                // Skip overlap validation if essential fields have validation errors.
+                // Skip overlap validation if essential fields have errors.
                 if (
                     $validator->errors()->has('academic_year_id') ||
                     $validator->errors()->has('start_date') ||
@@ -77,19 +81,16 @@ class StoreAcademicPeriodRequest extends FormRequest
                     return;
                 }
 
-                // Retrieve the submitted academic year and period dates.
                 $academicYearId = $this->input('academic_year_id');
                 $newStart = $this->input('start_date');
                 $newEnd = $this->input('end_date');
 
-                // Check whether another period in the same academic year
-                // overlaps with the proposed date range.
+                // Check for overlapping periods within the same academic year.
                 $overlap = AcademicPeriod::where('academic_year_id', $academicYearId)
                     ->where('start_date', '<=', $newEnd)
                     ->where('end_date', '>=', $newStart)
                     ->exists();
 
-                // Reject the request if an overlapping period is found.
                 if ($overlap) {
                     $validator->errors()->add(
                         'start_date',

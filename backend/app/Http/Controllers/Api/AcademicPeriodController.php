@@ -7,15 +7,29 @@ use App\Http\Requests\StoreAcademicPeriodRequest;
 use App\Http\Requests\UpdateAcademicPeriodRequest;
 use App\Models\AcademicPeriod;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class AcademicPeriodController extends Controller
 {
     /**
+     * Ensure that only administrators can manage academic periods.
+     */
+    private function authorizeAdmin(Request $request): void
+    {
+        abort_unless(
+            $request->user()?->role === 'ADMIN',
+            403,
+            'Only administrators can manage academic periods.'
+        );
+    }
+
+    /**
      * Display a paginated list of academic periods.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        // Retrieve the latest academic periods, 15 per page.
+        $this->authorizeAdmin($request);
+
         $academicPeriods = AcademicPeriod::latest()->paginate(15);
 
         return response()->json([
@@ -28,10 +42,10 @@ class AcademicPeriodController extends Controller
      */
     public function store(StoreAcademicPeriodRequest $request): JsonResponse
     {
-        // Retrieve only the data that passed validation.
+        $this->authorizeAdmin($request);
+
         $validatedPeriod = $request->validated();
 
-        // Create the academic period using the validated data.
         $academicPeriod = AcademicPeriod::create($validatedPeriod);
 
         return response()->json([
@@ -43,9 +57,12 @@ class AcademicPeriodController extends Controller
     /**
      * Display the specified academic period.
      */
-    public function show(AcademicPeriod $academicPeriod): JsonResponse
-    {
-        // Laravel automatically retrieves the academic period using route model binding.
+    public function show(
+        Request $request,
+        AcademicPeriod $academicPeriod
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
         return response()->json([
             'academic_period' => $academicPeriod,
         ], 200);
@@ -58,10 +75,10 @@ class AcademicPeriodController extends Controller
         UpdateAcademicPeriodRequest $request,
         AcademicPeriod $academicPeriod
     ): JsonResponse {
-        // Retrieve only the data that passed validation.
+        $this->authorizeAdmin($request);
+
         $validatedPeriod = $request->validated();
 
-        // Apply the validated changes to the academic period.
         $academicPeriod->update($validatedPeriod);
 
         return response()->json([
@@ -73,10 +90,13 @@ class AcademicPeriodController extends Controller
     /**
      * Delete the specified academic period.
      */
-    public function destroy(AcademicPeriod $academicPeriod): JsonResponse
-    {
-        // Prevent deletion if assessments, deliberations, or report cards
-        // are associated with this academic period.
+    public function destroy(
+        Request $request,
+        AcademicPeriod $academicPeriod
+    ): JsonResponse {
+        $this->authorizeAdmin($request);
+
+        // Prevent deletion if dependent records exist.
         if (
             $academicPeriod->assessments()->exists() ||
             $academicPeriod->deliberations()->exists() ||
@@ -87,7 +107,6 @@ class AcademicPeriodController extends Controller
             ], 409);
         }
 
-        // Delete the academic period if no dependent records exist.
         $academicPeriod->delete();
 
         return response()->json([

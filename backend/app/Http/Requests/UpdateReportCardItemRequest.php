@@ -3,84 +3,62 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class UpdateReportCardItemRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return true;
-    }
-
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
-     */
-    public function rules(): array
-    {
-        // Retrieve the report card item being updated.
+        $user = $this->user();
         $reportCardItem = $this->route('report_card_item');
 
-        // Use the submitted report card ID when provided.
-        // Otherwise, retain the report card currently associated with this item.
-        // This ensures that the uniqueness check uses the correct report card.
-        $reportCardId = $this->input(
-            'report_card_id',
-            $reportCardItem->report_card_id
-        );
+        if (!$user || !$reportCardItem) {
+            return false;
+        }
 
+        $reportCardItem->loadMissing('reportCard.enrollment');
+
+        $reportCard = $reportCardItem->reportCard;
+
+        // Comments can only be changed before publication.
+        if (!$reportCard || $reportCard->status !== 'DRAFT') {
+            return false;
+        }
+
+        // Administrators can update comments on draft report cards.
+        if ($user->role === 'ADMIN') {
+            return true;
+        }
+
+        // Teachers can only update comments for their assigned subjects.
+        if ($user->role !== 'TEACHER') {
+            return false;
+        }
+
+        return DB::table('teacher_assignments')
+            ->join(
+                'teachers',
+                'teachers.id',
+                '=',
+                'teacher_assignments.teacher_id'
+            )
+            ->join(
+                'class_subjects',
+                'class_subjects.id',
+                '=',
+                'teacher_assignments.class_subject_id'
+            )
+            ->where('teachers.user_id', $user->id)
+            ->where('class_subjects.class_id', $reportCard->enrollment->class_id)
+            ->where('class_subjects.subject_id', $reportCardItem->subject_id)
+            ->exists();
+    }
+
+    public function rules(): array
+    {
         return [
-            // The report card must exist.
-            'report_card_id' => [
-                'sometimes',
-                'required',
-                'integer',
-                'exists:report_cards,id',
-            ],
-
-            // The subject must exist and appear only once per report card.
-            // Ignore the current report card item when checking uniqueness.
-            'subject_id' => [
-                'sometimes',
-                'required',
-                'integer',
-                'exists:subjects,id',
-                Rule::unique('report_card_items', 'subject_id')
-                    ->where('report_card_id', $reportCardId)
-                    ->ignore($reportCardItem),
-            ],
-
-            // Preserve the historical subject name.
-            'subject_name' => [
-                'sometimes',
-                'required',
-                'string',
-                'max:255',
-            ],
-
-            // The coefficient must be a positive integer.
-            'coefficient' => [
-                'sometimes',
-                'required',
-                'integer',
-                'min:1',
-            ],
-
-            // The average must be between 0 and 999.99.
-            'average' => [
-                'sometimes',
-                'required',
-                'numeric',
-                'between:0,999.99',
-            ],
-
-            // The teacher's comment is optional.
             'teacher_comment' => [
-                'sometimes',
+                'present',
                 'nullable',
                 'string',
             ],
