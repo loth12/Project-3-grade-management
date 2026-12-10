@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Assessment;
 use App\Models\Grade;
+use App\Models\GradeValidation;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,16 @@ use Illuminate\Support\Facades\DB;
  */
 class GradeService
 {
+    /**
+     * Message 409 convenu avec le binôme quand les notes sont approuvées.
+     */
+    public const LOCKED_APPROVED_MESSAGE = 'Note deja validee, verrouillee, modification impossible.';
+
+    /**
+     * Message 409 quand les notes sont soumises et attendent la décision du validateur.
+     */
+    public const LOCKED_PENDING_MESSAGE = 'Note en attente de validation, verrouillee, modification impossible.';
+
     /**
      * Saisir la note d'un élève pour une évaluation.
      * class_id est recopié depuis l'évaluation : le frontend ne l'envoie jamais.
@@ -95,13 +106,20 @@ class GradeService
     }
 
     /**
-     * Bloque toute écriture si les notes de l'évaluation sont soumises ou approuvées.
+     * Bloque toute écriture si les notes de l'évaluation sont soumises (PENDING) ou approuvées (APPROVED).
+     * Le message dit lequel des deux cas bloque, pour que l'enseignant sache quoi faire.
      */
     private function ensureNotLocked(Assessment $assessment): void
     {
-        if ($assessment->isLocked()) {
-            abort(409, 'Les notes de cette évaluation sont verrouillées (validation en attente ou approuvée).');
+        if (! $assessment->isLocked()) {
+            return;
         }
+
+        $lastStatus = $assessment->validations()->latest()->latest('id')->value('status');
+
+        abort(409, $lastStatus === GradeValidation::APPROVED
+            ? self::LOCKED_APPROVED_MESSAGE
+            : self::LOCKED_PENDING_MESSAGE);
     }
 
     /**

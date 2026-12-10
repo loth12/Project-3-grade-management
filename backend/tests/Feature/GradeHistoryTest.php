@@ -23,7 +23,7 @@ class GradeHistoryTest extends TestCase
 
     public function test_une_ligne_d_historique_par_modification(): void
     {
-        $user = User::factory()->create();
+        $user = $this->createUserWithRole();
         Sanctum::actingAs($user);
         $grade = $this->createGrade();
 
@@ -51,7 +51,7 @@ class GradeHistoryTest extends TestCase
 
     public function test_pas_d_historique_si_rien_ne_change(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs($this->createUserWithRole());
         $grade = $this->createGrade();
 
         $this->putJson("/api/grades/{$grade->id}", [
@@ -63,7 +63,7 @@ class GradeHistoryTest extends TestCase
 
     public function test_historique_du_plus_recent_au_plus_ancien(): void
     {
-        Sanctum::actingAs(User::factory()->create());
+        Sanctum::actingAs($this->createUserWithRole());
         $grade = $this->createGrade();
 
         $this->putJson("/api/grades/{$grade->id}", ['status' => Grade::STATUS_GRADED, 'score' => 12, 'reason' => 'Première correction']);

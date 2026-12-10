@@ -29,6 +29,8 @@ class GradeController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
+        $this->authorizeGradeAccess($request);
+
         $grades = Grade::query()
             ->when($request->query('assessment_id'), fn ($q, $id) => $q->where('assessment_id', $id))
             ->when($request->query('enrollment_id'), fn ($q, $id) => $q->where('enrollment_id', $id))
@@ -66,8 +68,10 @@ class GradeController extends Controller
     /**
      * Afficher une note.
      */
-    public function show(Grade $grade): GradeResource
+    public function show(Request $request, Grade $grade): GradeResource
     {
+        $this->authorizeGradeAccess($request);
+
         return new GradeResource($grade);
     }
 
@@ -84,8 +88,10 @@ class GradeController extends Controller
     /**
      * Supprimer une note (refusé si verrouillée ou déjà modifiée).
      */
-    public function destroy(Grade $grade): JsonResponse
+    public function destroy(Request $request, Grade $grade): JsonResponse
     {
+        $this->authorizeGradeAccess($request);
+
         $this->gradeService->delete($grade);
 
         return response()->json(['message' => 'Note supprimée.'], 200);
@@ -94,8 +100,23 @@ class GradeController extends Controller
     /**
      * Historique des modifications d'une note, du plus récent au plus ancien.
      */
-    public function histories(Grade $grade): AnonymousResourceCollection
+    public function histories(Request $request, Grade $grade): AnonymousResourceCollection
     {
+        $this->authorizeGradeAccess($request);
+
         return GradeHistoryResource::collection($grade->histories()->with('changedBy')->get());
+    }
+
+    /**
+     * Refuse l'accès (403) à tout rôle autre que ADMIN et TEACHER.
+     * Pour la création et la modification, ce contrôle est fait dans les Form Requests.
+     */
+    private function authorizeGradeAccess(Request $request): void
+    {
+        abort_unless(
+            Grade::canBeManagedBy($request->user()),
+            403,
+            'Seuls un administrateur ou un enseignant peuvent accéder aux notes.'
+        );
     }
 }

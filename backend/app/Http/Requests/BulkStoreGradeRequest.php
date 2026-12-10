@@ -8,9 +8,12 @@ use Illuminate\Validation\Rule;
 
 class BulkStoreGradeRequest extends FormRequest
 {
+    /**
+     * Seuls ADMIN et TEACHER peuvent saisir des notes en lot (403 sinon).
+     */
     public function authorize(): bool
     {
-        return true;
+        return Grade::canBeManagedBy($this->user());
     }
 
     /**

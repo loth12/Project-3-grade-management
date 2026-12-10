@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Grade;
 use App\Models\GradeValidation;
 use App\Models\User;
+use App\Services\GradeService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\Feature\Concerns\CreatesGradeFixtures;
@@ -15,9 +16,12 @@ class GradeTest extends TestCase
     use RefreshDatabase;
     use CreatesGradeFixtures;
 
-    private function authenticate(): User
+    /**
+     * Connecte un utilisateur du rôle demandé (enseignant par défaut).
+     */
+    private function authenticate(string $role = User::ROLE_TEACHER): User
     {
-        $user = User::factory()->create();
+        $user = $this->createUserWithRole($role);
         Sanctum::actingAs($user);
 
         return $user;
@@ -182,7 +186,7 @@ class GradeTest extends TestCase
 
         $this->putJson("/api/grades/{$grade->id}", [
             'status' => Grade::STATUS_GRADED, 'score' => 14, 'reason' => 'Correction',
-        ])->assertStatus(409);
+        ])->assertStatus(409)->assertJsonPath('message', GradeService::LOCKED_APPROVED_MESSAGE);
 
         $this->deleteJson("/api/grades/{$grade->id}")->assertStatus(409);
 
@@ -201,7 +205,7 @@ class GradeTest extends TestCase
 
         $this->postJson("/api/assessments/{$grade->assessment_id}/grades/bulk", [
             'grades' => [['enrollment_id' => $this->enrollStudent($grade->assessment), 'status' => Grade::STATUS_ABSENT]],
-        ])->assertStatus(409);
+        ])->assertStatus(409)->assertJsonPath('message', GradeService::LOCKED_PENDING_MESSAGE);
     }
 
     public function test_apres_un_rejet_les_notes_redeviennent_modifiables(): void
@@ -253,6 +257,54 @@ class GradeTest extends TestCase
         $this->authenticate();
 
         $this->getJson('/api/grades/999999')->assertStatus(404);
+    }
+
+    public function test_un_eleve_recoit_403_sur_toutes_les_routes_des_notes(): void
+    {
+        $grade = $this->createGrade();
+        $this->authenticate(User::ROLE_STUDENT);
+
+        // Données valides : on vérifie que le refus vient du rôle, pas de la validation (sinon 422).
+        $this->getJson('/api/grades')->assertStatus(403);
+        $this->getJson("/api/grades/{$grade->id}")->assertStatus(403);
+        $this->getJson("/api/grades/{$grade->id}/histories")->assertStatus(403);
+        $this->postJson('/api/grades', [
+            'assessment_id' => $grade->assessment_id,
+            'enrollment_id' => $this->enrollStudent($grade->assessment),
+            'status' => Grade::STATUS_ABSENT,
+        ])->assertStatus(403);
+        $this->postJson("/api/assessments/{$grade->assessment_id}/grades/bulk", [
+            'grades' => [['enrollment_id' => $this->enrollStudent($grade->assessment), 'status' => Grade::STATUS_ABSENT]],
+        ])->assertStatus(403);
+        $this->putJson("/api/grades/{$grade->id}", [
+            'status' => Grade::STATUS_GRADED, 'score' => 20, 'reason' => 'Je me mets 20',
+        ])->assertStatus(403);
+        $this->deleteJson("/api/grades/{$grade->id}")->assertStatus(403);
+
+        // Rien n'a changé en base.
+        $this->assertDatabaseCount('grades', 1);
+        $this->assertDatabaseHas('grades', ['id' => $grade->id, 'score' => 10]);
+        $this->assertDatabaseCount('grade_histories', 0);
+    }
+
+    public function test_un_parent_recoit_403(): void
+    {
+        $this->authenticate(User::ROLE_GUARDIAN);
+
+        $this->getJson('/api/grades')->assertStatus(403);
+    }
+
+    public function test_un_administrateur_peut_saisir_une_note(): void
+    {
+        $this->authenticate(User::ROLE_ADMIN);
+        $assessment = $this->createAssessment();
+
+        $this->postJson('/api/grades', [
+            'assessment_id' => $assessment->id,
+            'enrollment_id' => $this->enrollStudent($assessment),
+            'status' => Grade::STATUS_GRADED,
+            'score' => 12,
+        ])->assertStatus(201);
     }
 
     /**

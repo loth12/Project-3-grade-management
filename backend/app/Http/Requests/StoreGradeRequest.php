@@ -10,11 +10,11 @@ use Illuminate\Validation\Rule;
 class StoreGradeRequest extends FormRequest
 {
     /**
-     * L'accès est déjà protégé par le middleware auth:sanctum.
+     * Seuls ADMIN et TEACHER peuvent saisir une note (403 sinon, avant même la validation).
      */
     public function authorize(): bool
     {
-        return true;
+        return Grade::canBeManagedBy($this->user());
     }
 
     /**

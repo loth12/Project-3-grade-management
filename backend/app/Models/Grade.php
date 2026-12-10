@@ -25,6 +25,24 @@ class Grade extends Model
     ];
 
     /**
+     * Rôles autorisés à lire et écrire les notes.
+     * Un élève ou un parent ne doit pas pouvoir saisir ni modifier une note.
+     */
+    public const MANAGER_ROLES = [
+        User::ROLE_ADMIN,
+        User::ROLE_TEACHER,
+    ];
+
+    /**
+     * L'utilisateur a-t-il le droit de gérer les notes ?
+     * Utilisé par le contrôleur et par les Form Requests : la règle n'est écrite qu'ici.
+     */
+    public static function canBeManagedBy(?User $user): bool
+    {
+        return $user !== null && in_array($user->role, self::MANAGER_ROLES, true);
+    }
+
+    /**
      * Champs remplissables en masse.
      * class_id n'est jamais envoyé par le frontend : le service le recopie depuis l'évaluation.
      */

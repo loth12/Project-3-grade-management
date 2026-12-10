@@ -20,6 +20,18 @@ trait CreatesGradeFixtures
     }
 
     /**
+     * Crée un compte approuvé avec le rôle demandé (TEACHER par défaut).
+     * La base exige qu'un compte APPROVED ait un rôle : la factory seule ne suffit plus.
+     */
+    protected function createUserWithRole(string $role = User::ROLE_TEACHER): User
+    {
+        return User::factory()->create([
+            'role' => $role,
+            'account_status' => User::STATUS_APPROVED,
+        ]);
+    }
+
+    /**
      * Crée une évaluation notée sur $maxScore dans une nouvelle classe.
      */
     protected function createAssessment(float $maxScore = 20): Assessment

@@ -8,9 +8,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateGradeRequest extends FormRequest
 {
+    /**
+     * Seuls ADMIN et TEACHER peuvent modifier une note (403 sinon).
+     */
     public function authorize(): bool
     {
-        return true;
+        return Grade::canBeManagedBy($this->user());
     }
 
     /**
