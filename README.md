@@ -4,7 +4,10 @@
 
 SGMS est une application web de gestion scolaire conçue pour les établissements d'enseignement primaire et secondaire. Elle permet de centraliser la gestion des élèves, des enseignants, des classes, des évaluations, des notes, des délibérations et des bulletins scolaires au sein d'une plateforme sécurisée.
 
-L'application repose sur une architecture client-serveur composée d'une API REST développée avec Laravel et d'une interface utilisateur développée avec React.
+L'application repose sur une architecture client-serveur composée de :
+- Une API REST développée avec Laravel.
+- Une interface utilisateur développée avec React.
+- Une base de données PostgreSQL.
 
 Elle propose quatre espaces distincts : Administrateur, Enseignant, Élève et Parent/Tuteur, chacun disposant de fonctionnalités et de permissions adaptées à son rôle.
 
@@ -28,6 +31,7 @@ Elle propose quatre espaces distincts : Administrateur, Enseignant, Élève et P
 - [Tests](#tests)
 - [Documentation de l'API](#documentation-de-lapi)
 - [État du projet](#état-du-projet)
+- [Contribution](#contribution)
 
 ---
 
@@ -112,8 +116,6 @@ L'administrateur dispose des fonctionnalités de gestion et de supervision de l'
 - Ajout de commentaires et d'appréciations.
 - Publication des bulletins scolaires.
 
----
-
 ### 2. Espace Enseignant
 
 L'espace enseignant permet de gérer les activités pédagogiques liées aux classes et aux matières qui lui sont attribuées.
@@ -133,8 +135,6 @@ Fonctionnalités :
 - Suivi des propositions soumises.
 - Consultation des résultats et des bulletins accessibles.
 
----
-
 ### 3. Espace Élève
 
 Chaque élève connecté dispose d'un espace personnel permettant de consulter ses informations scolaires.
@@ -150,8 +150,6 @@ Fonctionnalités :
 - Consultation des bulletins publiés.
 
 Les élèves ne peuvent accéder qu'aux données associées à leur propre profil.
-
----
 
 ### 4. Espace Parent ou Tuteur
 
@@ -177,45 +175,54 @@ SGMS organise les opérations scolaires selon un circuit structuré afin de gara
 
 ### Déroulement général
 
-1. **Inscription et approbation des comptes**
-   - Un utilisateur soumet une demande d'inscription.
-   - Le compte reste en attente de validation.
-   - L'administrateur approuve ou rejette la demande.
-   - En cas d'approbation, il attribue le rôle et associe le profil scolaire correspondant.
+**1. Inscription et approbation des comptes**
 
-2. **Organisation de l'établissement**
-   - Création des années scolaires et des périodes académiques.
-   - Configuration des niveaux, classes et matières.
-   - Création des profils des élèves et enseignants.
-   - Gestion des inscriptions et des affectations pédagogiques.
+- Un utilisateur soumet une demande d'inscription.
+- Le compte reste en attente de validation.
+- L'administrateur approuve ou rejette la demande.
+- En cas d'approbation, il attribue le rôle et associe le profil scolaire correspondant.
 
-3. **Création des évaluations**
-   - L'administrateur configure les barèmes et les types d'évaluation.
-   - Les évaluations sont créées pour les classes, matières et périodes concernées.
+**2. Organisation de l'établissement**
 
-4. **Saisie des notes**
-   - Les enseignants saisissent les notes des élèves.
-   - Les modifications importantes sont tracées dans l'historique des notes.
+- Création des années scolaires et des périodes académiques.
+- Configuration des niveaux, classes et matières.
+- Création des profils des élèves et enseignants.
+- Gestion des inscriptions et des affectations pédagogiques.
 
-5. **Validation des notes**
-   - Les enseignants soumettent les notes à validation.
-   - L'administrateur examine et approuve ou rejette les soumissions.
+**3. Création des évaluations**
 
-6. **Délibérations**
-   - Les enseignants soumettent leurs propositions de résultats.
-   - L'administrateur examine les propositions.
-   - Les résultats officiels sont créés et validés.
+- L'administrateur configure les barèmes et les types d'évaluation.
+- Les évaluations sont créées pour les classes, matières et périodes concernées.
 
-7. **Clôture des délibérations**
-   - Une délibération ne peut être clôturée tant que les conditions de validation requises ne sont pas satisfaites.
+**4. Saisie des notes**
 
-8. **Génération et publication des bulletins**
-   - Les bulletins sont générés à partir des résultats officiels.
-   - Les moyennes et les rangs sont calculés.
-   - L'administrateur vérifie et publie les bulletins.
+- Les enseignants saisissent les notes des élèves.
+- Les modifications importantes sont tracées dans l'historique des notes.
 
-9. **Consultation des résultats**
-   - Les élèves et leurs parents/tuteurs consultent les résultats et les bulletins publiés depuis leurs espaces respectifs.
+**5. Validation des notes**
+
+- Les enseignants soumettent les notes à validation.
+- L'administrateur examine et approuve ou rejette les soumissions.
+
+**6. Délibérations**
+
+- Les enseignants soumettent leurs propositions de résultats.
+- L'administrateur examine les propositions.
+- Les résultats officiels sont créés et validés.
+
+**7. Clôture des délibérations**
+
+- Une délibération ne peut être clôturée tant que les conditions de validation requises ne sont pas satisfaites.
+
+**8. Génération et publication des bulletins**
+
+- Les bulletins sont générés à partir des résultats officiels.
+- Les moyennes et les rangs sont calculés.
+- L'administrateur vérifie et publie les bulletins.
+
+**9. Consultation des résultats**
+
+- Les élèves et leurs parents/tuteurs consultent les résultats et les bulletins publiés depuis leurs espaces respectifs.
 
 ---
 
@@ -250,34 +257,36 @@ Le projet utilise une architecture séparant clairement le frontend, le backend 
 - Laravel Sanctum assure l'authentification par jetons.
 - Eloquent gère les interactions avec PostgreSQL.
 - Les règles métier sont principalement centralisées dans les services backend.
+- Axios gère les requêtes HTTP et transmet automatiquement le jeton d'authentification lorsqu'un utilisateur est connecté.
 
 ---
 
 ## Structure du projet
 
+Le dépôt est organisé en deux applications principales : le backend Laravel et le frontend React.
+
 ```text
-Student Grade Management Web-App/
+Project-3-grade-management/
 │
 ├── backend/
 │   ├── app/
 │   │   ├── Http/
 │   │   │   ├── Controllers/
-│   │   │   │   └── Api/
-│   │   │   │       ├── Guardian/
-│   │   │   │       ├── Student/
-│   │   │   │       └── Teacher/
 │   │   │   ├── Middleware/
 │   │   │   └── Requests/
 │   │   ├── Models/
 │   │   ├── Providers/
 │   │   ├── Services/
 │   │   └── Support/
+│   │
 │   ├── bootstrap/
 │   ├── config/
 │   ├── database/
 │   │   ├── factories/
 │   │   ├── migrations/
 │   │   └── seeders/
+│   │       ├── AdminUserSeeder.php
+│   │       └── DatabaseSeeder.php
 │   ├── public/
 │   ├── resources/
 │   ├── routes/
@@ -285,36 +294,31 @@ Student Grade Management Web-App/
 │   │   ├── Feature/
 │   │   └── Unit/
 │   ├── artisan
-│   └── composer.json
+│   ├── composer.json
+│   └── .env.example
 │
 ├── frontend/
+│   ├── public/
 │   ├── src/
 │   │   ├── assets/
-│   │   ├── components/
-│   │   ├── features/
-│   │   ├── hooks/
-│   │   ├── layouts/
-│   │   ├── pages/
-│   │   └── services/
+│   │   ├── services/
+│   │   ├── App.jsx
+│   │   ├── AuthContext.jsx
+│   │   ├── ResourcePage.jsx
+│   │   ├── api.js
+│   │   ├── components.jsx
+│   │   ├── i18n.js
+│   │   └── main.jsx
 │   ├── tests/
 │   ├── API_COVERAGE.md
 │   ├── package.json
 │   └── vite.config.js
 │
-├── design/
-│
-├── docs/
-│   ├── BACKEND_ENHANCEMENT_PROPOSAL.md
-│   ├── FRONTEND_API_INTEGRATION.md
-│   └── FRONTEND_IMPLEMENTATION_PLAN.md
-│
-├── tests/
-│
 ├── .gitignore
 └── README.md
 ```
 
-*Cette représentation présente les principaux dossiers et composants du projet. Les fichiers de dépendances et les fichiers générés ne sont pas inclus.*
+*Cette représentation présente les principaux dossiers et fichiers. Certains fichiers de configuration et fichiers générés ne sont pas représentés.*
 
 ---
 
@@ -399,10 +403,16 @@ Avant de commencer, assurez-vous de disposer des outils suivants :
 
 ### 1. Cloner le projet
 
-```bash
-git clone https://github.com/daemonlabs-pixel/Grade-Management-Web-App.git
+Clonez le dépôt de l'école :
 
-cd Grade-Management-Web-App
+```bash
+git clone https://github.com/loth12/Project-3-grade-management.git
+```
+
+Accédez au dossier du projet :
+
+```bash
+cd Project-3-grade-management
 ```
 
 ### 2. Configuration du backend
@@ -425,7 +435,7 @@ Créez le fichier d'environnement :
 cp .env.example .env
 ```
 
-Sous Windows PowerShell, vous pouvez utiliser :
+Sous Windows PowerShell, utilisez :
 
 ```powershell
 Copy-Item .env.example .env
@@ -439,22 +449,32 @@ php artisan key:generate
 
 ### 3. Configuration de la base de données
 
-Dans le fichier `backend/.env`, configurez les paramètres de connexion PostgreSQL :
+Créez une base de données PostgreSQL locale, par exemple :
+
+```text
+sgms_dev
+```
+
+Ouvrez ensuite le fichier `backend/.env` et configurez les paramètres de connexion :
 
 ```env
 DB_CONNECTION=pgsql
 DB_HOST=127.0.0.1
 DB_PORT=5432
-DB_DATABASE=sgms
+DB_DATABASE=sgms_dev
 DB_USERNAME=postgres
 DB_PASSWORD=votre_mot_de_passe
 ```
 
-Créez au préalable une base de données PostgreSQL correspondant au nom configuré.
+Adaptez les paramètres à votre installation PostgreSQL.
 
 ### 4. Configuration du compte administrateur initial
 
-Configurez les variables suivantes dans `backend/.env` :
+**Cette étape est obligatoire lors de la première installation.**
+
+Le projet utilise `AdminUserSeeder.php` pour créer le premier compte administrateur.
+
+Dans le fichier `backend/.env`, ajoutez les trois variables suivantes :
 
 ```env
 ADMIN_NAME="Administrateur SGMS"
@@ -462,37 +482,47 @@ ADMIN_EMAIL="admin@example.com"
 ADMIN_PASSWORD="VotreMotDePasseSecurise"
 ```
 
-Exécutez ensuite le seeder administrateur :
+Remplacez ces valeurs par les informations souhaitées.
 
-```bash
-php artisan db:seed --class=AdminUserSeeder
-```
+Le seeder vérifie que les trois variables sont renseignées. Si une information manque, la création du compte échoue.
 
-Ce seeder permet de créer le compte administrateur initial.
+Le compte initial est automatiquement créé avec :
 
-### 5. Exécuter les migrations
+- Le rôle `ADMIN`.
+- Le statut `APPROVED`.
+- Le compte activé.
+
+Le seeder utilise `firstOrCreate` : si un utilisateur existe déjà avec l'adresse e-mail indiquée, ses informations ne sont pas écrasées.
+
+**Important :** conservez votre mot de passe administrateur dans un endroit sécurisé et ne partagez jamais votre fichier `.env`.
+
+### 5. Exécuter les migrations et créer l'administrateur
+
+Assurez-vous que PostgreSQL fonctionne et que la base de données existe.
+
+Depuis le dossier `backend`, exécutez d'abord :
 
 ```bash
 php artisan migrate
 ```
 
-Pour créer les tables de la base de données.
+Cette commande crée les tables nécessaires dans la base de données.
 
-### 6. Démarrer le backend
+Créez ensuite le compte administrateur :
 
 ```bash
-php artisan serve
+php artisan db:seed
 ```
 
-Par défaut, l'API est accessible à l'adresse :
+Cette commande exécute `DatabaseSeeder`, qui appelle automatiquement `AdminUserSeeder`.
 
-```text
-http://127.0.0.1:8000
-```
+Vous pouvez maintenant utiliser les identifiants définis dans votre fichier `.env` pour vous connecter à l'application.
 
-### 7. Configuration du frontend
+### 6. Configuration du frontend
 
-Ouvrez un second terminal et accédez au dossier frontend :
+Ouvrez un deuxième terminal.
+
+Depuis la racine du projet :
 
 ```bash
 cd frontend
@@ -504,30 +534,77 @@ Installez les dépendances :
 npm install
 ```
 
-Démarrez le serveur de développement :
+Le frontend utilise la variable `VITE_API_BASE_URL` pour configurer l'adresse de l'API. Par défaut, il utilise `/api`.
+
+Si votre environnement nécessite une adresse API explicite, vous pouvez définir cette variable dans un fichier `.env` du frontend :
+
+```env
+VITE_API_BASE_URL=http://127.0.0.1:8000/api
+```
+
+### 7. Démarrer les applications
+
+Depuis le dossier `frontend`, démarrez le serveur de développement :
 
 ```bash
 npm run dev
 ```
 
-Par défaut, l'interface est accessible à l'adresse :
+Dans le terminal du backend, démarrez Laravel :
 
-```text
-http://localhost:5173
+```bash
+php artisan serve
 ```
 
 ---
 
 ## Exécution de l'application
 
-Pour utiliser l'application en environnement local, les deux serveurs doivent fonctionner simultanément :
+Pour utiliser l'application en environnement local, les deux serveurs doivent fonctionner simultanément.
 
-| Composant | Commande | Adresse |
+| Composant | Commande | Adresse par défaut |
 |---|---|---|
 | Backend Laravel | `php artisan serve` | `http://127.0.0.1:8000` |
 | Frontend React | `npm run dev` | `http://localhost:5173` |
 
-Vérifiez également que la configuration de l'URL de l'API dans le frontend correspond à l'adresse du backend.
+Ouvrez l'adresse suivante dans votre navigateur :
+
+```text
+http://localhost:5173
+```
+
+Connectez-vous avec le compte administrateur créé pendant l'installation.
+
+### Fonctionnement des comptes utilisateurs
+
+Les utilisateurs peuvent soumettre une demande d'inscription depuis l'application.
+
+Un nouveau compte reste en attente d'approbation. L'administrateur doit ensuite :
+
+1. Consulter la demande.
+2. Approuver ou rejeter le compte.
+3. Attribuer le rôle correspondant.
+4. Associer le compte au profil scolaire approprié lorsque nécessaire.
+5. S'assurer que le compte est activé.
+
+Les utilisateurs dont les comptes sont en attente, rejetés ou désactivés ne peuvent pas accéder aux fonctionnalités protégées.
+
+### Base de données de développement pour les membres de l'équipe
+
+Chaque membre de l'équipe qui souhaite exécuter le projet localement doit disposer de sa propre base de données PostgreSQL.
+
+Chaque développeur doit donc :
+
+- Installer et configurer PostgreSQL.
+- Créer sa propre base de données.
+- Configurer son propre fichier `backend/.env`.
+- Générer sa propre clé d'application.
+- Exécuter les migrations.
+- Créer son compte administrateur initial.
+
+Les données locales ne sont pas automatiquement partagées entre les membres de l'équipe.
+
+**Important :** cette séparation concerne les environnements de développement locaux. Dans un environnement de production, les utilisateurs d'un même établissement doivent accéder à la base de données centrale de leur établissement.
 
 ---
 
@@ -557,21 +634,15 @@ Les tests couvrent notamment :
 
 ### Tests frontend
 
-Depuis le dossier `frontend` :
+Depuis le dossier `frontend`, exécutez :
 
 ```bash
 npm run build
 ```
 
-Pour vérifier la compilation de production.
+Cette commande vérifie la compilation de production du frontend.
 
-Pour exécuter les tests Playwright :
-
-```bash
-npm run test:routes
-```
-
-Les tests frontend couvrent notamment la navigation, les accès selon les rôles et plusieurs parcours fonctionnels de l'application.
+Le projet contient également des tests automatisés Playwright dans le dossier `frontend/tests/`, notamment pour vérifier la navigation et certains parcours fonctionnels.
 
 ---
 
@@ -583,11 +654,17 @@ La documentation complémentaire relative à l'intégration frontend et aux endp
 frontend/API_COVERAGE.md
 ```
 
-D'autres documents techniques sont disponibles dans le dossier `docs/` :
+Ce document permet notamment de consulter la couverture des endpoints utilisés par le frontend.
 
-- `BACKEND_ENHANCEMENT_PROPOSAL.md`
-- `FRONTEND_API_INTEGRATION.md`
-- `FRONTEND_IMPLEMENTATION_PLAN.md`
+Pour comprendre ou modifier les fonctionnalités, consultez également les dossiers :
+
+```text
+backend/app/Http/Controllers/
+backend/app/Services/
+backend/app/Models/
+backend/routes/
+frontend/src/
+```
 
 ---
 
@@ -597,10 +674,10 @@ Les principales fonctionnalités du système ont été développées et le parco
 
 Les quatre espaces utilisateurs sont opérationnels :
 
-- Administrateur
-- Enseignant
-- Élève
-- Parent/Tuteur
+- Administrateur.
+- Enseignant.
+- Élève.
+- Parent/Tuteur.
 
 Le parcours complet testé comprend :
 
@@ -616,21 +693,16 @@ Le parcours complet testé comprend :
 
 ---
 
-## Auteur et contribution
-
-Ce projet a été développé dans le cadre d'un projet de gestion scolaire.
+## Contribution
 
 Les contributions, suggestions et signalements de problèmes sont les bienvenus.
 
-Pour toute contribution :
+Pour contribuer au projet :
 
-1. Créez une branche dédiée.
-2. Effectuez vos modifications.
-3. Vérifiez que les tests concernés passent.
-4. Soumettez une Pull Request avec une description claire des changements.
+1. Récupérez la dernière version de la branche principale.
+2. Créez une branche dédiée à votre travail.
+3. Effectuez vos modifications.
+4. Vérifiez que les tests concernés passent.
+5. Soumettez vos modifications selon le processus de collaboration défini par l'équipe.
 
----
-
-## Licence
-
-Aucune licence open source n'est actuellement spécifiée pour ce projet.
+Veillez à ne jamais publier vos fichiers `.env`, vos mots de passe ou d'autres informations sensibles dans le dépôt Git.
