@@ -219,6 +219,24 @@ class GradeTest extends TestCase
         ])->assertStatus(200);
     }
 
+    /**
+     * Une évaluation approuvée reste verrouillée pour toujours,
+     * même si une soumission rejetée arrive après (par erreur ou par un bug ailleurs).
+     */
+    public function test_une_evaluation_approuvee_reste_verrouillee_meme_apres_un_rejet(): void
+    {
+        $this->authenticate();
+        $grade = $this->createGrade();
+        $this->lockAssessment($grade->assessment, GradeValidation::APPROVED);
+        $this->lockAssessment($grade->assessment, GradeValidation::REJECTED);
+
+        $this->putJson("/api/grades/{$grade->id}", [
+            'status' => Grade::STATUS_GRADED, 'score' => 9, 'reason' => 'Tentative après approbation',
+        ])->assertStatus(409)->assertJsonPath('message', GradeService::LOCKED_APPROVED_MESSAGE);
+
+        $this->deleteJson("/api/grades/{$grade->id}")->assertStatus(409);
+    }
+
     public function test_suppression_d_une_note_sans_historique(): void
     {
         $this->authenticate();

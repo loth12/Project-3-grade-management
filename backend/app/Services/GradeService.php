@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Assessment;
 use App\Models\Grade;
-use App\Models\GradeValidation;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -115,9 +114,7 @@ class GradeService
             return;
         }
 
-        $lastStatus = $assessment->validations()->latest()->latest('id')->value('status');
-
-        abort(409, $lastStatus === GradeValidation::APPROVED
+        abort(409, $assessment->isApproved()
             ? self::LOCKED_APPROVED_MESSAGE
             : self::LOCKED_PENDING_MESSAGE);
     }

@@ -79,18 +79,24 @@ class Assessment extends Model
     }
 
     /**
-     * Les notes sont-elles verrouillées ?
-     * On regarde la dernière validation : PENDING ou APPROVED => verrouillé.
-     * Pas de validation, ou dernière validation REJECTED => modifiable.
+     * Les notes sont-elles verrouillées ? (algorithme convenu avec le binôme)
+     * Une validation APPROVED existe => verrouillé pour toujours, même si un rejet arrive après.
+     * Une validation PENDING existe => gelé pendant la validation en cours.
+     * Sinon (aucune validation, ou seulement des REJECTED) => modifiable.
      */
     public function isLocked(): bool
     {
-        $last = $this->validations()->latest()->latest('id')->first();
+        return $this->validations()
+            ->whereIn('status', [GradeValidation::PENDING, GradeValidation::APPROVED])
+            ->exists();
+    }
 
-        if (! $last) {
-            return false;
-        }
-
-        return in_array($last->status, [GradeValidation::PENDING, GradeValidation::APPROVED], true);
+    /**
+     * Les notes de cette évaluation ont-elles été approuvées au moins une fois ?
+     * Sert à choisir le message 409 (approuvé ou en attente).
+     */
+    public function isApproved(): bool
+    {
+        return $this->validations()->where('status', GradeValidation::APPROVED)->exists();
     }
 }
