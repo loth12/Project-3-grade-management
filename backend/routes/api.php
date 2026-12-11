@@ -18,7 +18,7 @@ use App\Http\Controllers\Api\DeliberationResultController;
 use App\Http\Controllers\Api\ReportCardController;
 use App\Http\Controllers\Api\ReportCardItemController;
 use App\Http\Controllers\Api\SubjectController;
-
+use App\Http\Controllers\Api\ClassSubjectController;
 // Public authentication routes.
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -57,4 +57,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Subjects.
     Route::apiResource('subjects', SubjectController::class);
+        // Class subjects.
+    Route::apiResource('class-subjects', ClassSubjectController::class);
+
 });
