@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Grade;
+use App\Rules\ActiveEnrollment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,12 +29,13 @@ class BulkStoreGradeRequest extends FormRequest
             'grades' => ['required', 'array', 'min:1'],
 
             // Chaque élève apparaît une seule fois dans le lot (distinct),
-            // est inscrit dans la classe et n'a pas encore de note.
+            // est inscrit dans la classe avec une inscription ACTIVE, et n'a pas encore de note.
             'grades.*.enrollment_id' => [
                 'required',
                 'integer',
                 'distinct',
                 Rule::exists('enrollments', 'id')->where('class_id', $assessment->class_id),
+                new ActiveEnrollment(),
                 Rule::unique('grades', 'enrollment_id')->where('assessment_id', $assessment->id),
             ],
 

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Assessment;
 use App\Models\Grade;
+use App\Rules\ActiveEnrollment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -28,12 +29,13 @@ class StoreGradeRequest extends FormRequest
         return [
             'assessment_id' => ['required', 'integer', 'exists:assessments,id'],
 
-            // L'élève doit être inscrit dans la classe de l'évaluation,
-            // et ne pas avoir déjà une note pour cette évaluation.
+            // L'élève doit être inscrit dans la classe de l'évaluation, avec une inscription
+            // encore ACTIVE, et ne pas avoir déjà une note pour cette évaluation.
             'enrollment_id' => [
                 'required',
                 'integer',
                 Rule::exists('enrollments', 'id')->where('class_id', $assessment?->class_id),
+                new ActiveEnrollment(),
                 Rule::unique('grades', 'enrollment_id')->where('assessment_id', $assessment?->id),
             ],
 

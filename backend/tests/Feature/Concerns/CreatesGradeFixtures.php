@@ -100,6 +100,18 @@ trait CreatesGradeFixtures
     }
 
     /**
+     * Termine une inscription (transfert, abandon...).
+     * La base exige une date de fin dès que le statut n'est plus ACTIVE.
+     */
+    protected function endEnrollment(int $enrollmentId, string $status = 'TRANSFERRED'): void
+    {
+        DB::table('enrollments')->where('id', $enrollmentId)->update([
+            'status' => $status,
+            'ended_at' => '2025-11-30',
+        ]);
+    }
+
+    /**
      * Simule une validation des notes de l'évaluation, pour tester le verrouillage.
      */
     protected function lockAssessment(Assessment $assessment, string $status = GradeValidation::PENDING): void

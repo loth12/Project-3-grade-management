@@ -237,6 +237,57 @@ class GradeTest extends TestCase
         $this->deleteJson("/api/grades/{$grade->id}")->assertStatus(409);
     }
 
+    public function test_eleve_dont_l_inscription_n_est_plus_active_ne_peut_pas_etre_note(): void
+    {
+        $this->authenticate();
+        $assessment = $this->createAssessment();
+        $enrollmentId = $this->enrollStudent($assessment);
+        $this->endEnrollment($enrollmentId, 'TRANSFERRED');
+
+        $this->postJson('/api/grades', [
+            'assessment_id' => $assessment->id,
+            'enrollment_id' => $enrollmentId,
+            'status' => Grade::STATUS_GRADED,
+            'score' => 12,
+        ])->assertStatus(422)->assertJsonValidationErrors('enrollment_id');
+
+        $this->assertDatabaseCount('grades', 0);
+    }
+
+    public function test_saisie_en_lot_refusee_si_une_inscription_n_est_plus_active(): void
+    {
+        $this->authenticate();
+        $assessment = $this->createAssessment();
+        $active = $this->enrollStudent($assessment);
+        $withdrawn = $this->enrollStudent($assessment);
+        $this->endEnrollment($withdrawn, 'WITHDRAWN');
+
+        $this->postJson("/api/assessments/{$assessment->id}/grades/bulk", [
+            'grades' => [
+                ['enrollment_id' => $active, 'status' => Grade::STATUS_GRADED, 'score' => 15],
+                ['enrollment_id' => $withdrawn, 'status' => Grade::STATUS_GRADED, 'score' => 11],
+            ],
+        ])->assertStatus(422)->assertJsonValidationErrors('grades.1.enrollment_id');
+
+        // Tout ou rien : la note de l'élève actif n'est pas créée non plus.
+        $this->assertDatabaseCount('grades', 0);
+    }
+
+    /**
+     * Choix assumé : une note saisie quand l'élève était inscrit peut encore être corrigée
+     * après son départ (par exemple après un rejet du validateur).
+     */
+    public function test_une_note_existante_reste_corrigeable_apres_la_fin_de_l_inscription(): void
+    {
+        $this->authenticate();
+        $grade = $this->createGrade();
+        $this->endEnrollment($grade->enrollment_id, 'TRANSFERRED');
+
+        $this->putJson("/api/grades/{$grade->id}", [
+            'status' => Grade::STATUS_GRADED, 'score' => 12, 'reason' => 'Erreur de calcul',
+        ])->assertStatus(200)->assertJsonPath('data.score', 12);
+    }
+
     public function test_suppression_d_une_note_sans_historique(): void
     {
         $this->authenticate();
