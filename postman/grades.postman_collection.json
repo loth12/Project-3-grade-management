@@ -1,0 +1,1101 @@
+{
+  "info": {
+    "name": "SGMS - Notes et historique (Dev 3, membre A)",
+    "description": "Endpoints des notes : un cas réussi et au moins un cas d'erreur par endpoint.\n\nPréparation : `php artisan db:seed --class=GradeDemoSeeder`, puis recopier les ids affichés dans l'environnement « SGMS local - notes ». Lancer les dossiers dans l'ordre (Run collection).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Connexion",
+      "description": "Récupère les tokens Sanctum de l’enseignant et de l’élève.",
+      "item": [
+        {
+          "name": "Connexion enseignant (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{teacher_email}}\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Connexion élève (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.environment.set(\"student_token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{demo_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Saisir une note - POST /api/grades",
+      "description": "",
+      "item": [
+        {
+          "name": "OK : note 15/20 (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const g = pm.response.json().data;",
+                  "pm.test(\"class_id recopié depuis l'évaluation\", () => pm.expect(g.class_id).to.be.a(\"number\"));",
+                  "pm.test(\"note 15\", () => pm.expect(g.score).to.eql(15));",
+                  "pm.environment.set(\"grade_id\", g.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{assessment_id}}\",\n  \"enrollment_id\": \"{{enrollment_1}}\",\n  \"status\": \"GRADED\",\n  \"score\": 15,\n  \"comments\": \"Bon travail\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : note au-dessus du maximum (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"erreur sur score\", () => pm.expect(pm.response.json().errors).to.have.property(\"score\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{assessment_id}}\",\n  \"enrollment_id\": \"{{enrollment_2}}\",\n  \"status\": \"GRADED\",\n  \"score\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : élève déjà noté (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"erreur sur enrollment_id\", () => pm.expect(pm.response.json().errors).to.have.property(\"enrollment_id\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{assessment_id}}\",\n  \"enrollment_id\": \"{{enrollment_1}}\",\n  \"status\": \"GRADED\",\n  \"score\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : non connecté (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{assessment_id}}\",\n  \"enrollment_id\": \"{{enrollment_2}}\",\n  \"status\": \"GRADED\",\n  \"score\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : élève (rôle STUDENT) (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{assessment_id}}\",\n  \"enrollment_id\": \"{{enrollment_2}}\",\n  \"status\": \"GRADED\",\n  \"score\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : évaluation approuvée, verrouillée (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"message du verrou\", () => pm.expect(pm.response.json().message).to.include(\"verrouillee\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{locked_assessment_id}}\",\n  \"enrollment_id\": \"{{enrollment_2}}\",\n  \"status\": \"GRADED\",\n  \"score\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Saisie en lot - POST /api/assessments/{id}/grades/bulk",
+      "description": "Tout ou rien : si une ligne est invalide, aucune note n’est créée.",
+      "item": [
+        {
+          "name": "Erreur : GRADED sans note (422), rien n’est créé",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"erreur sur la ligne 2\", () => pm.expect(pm.response.json().errors).to.have.property(\"grades.1.score\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/assessments/{{assessment_id}}/grades/bulk",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "assessments",
+                "{{assessment_id}}",
+                "grades",
+                "bulk"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grades\": [\n    {\n      \"enrollment_id\": \"{{enrollment_2}}\",\n      \"status\": \"GRADED\",\n      \"score\": 12\n    },\n    {\n      \"enrollment_id\": \"{{enrollment_3}}\",\n      \"status\": \"GRADED\",\n      \"score\": null\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "OK : 2 notes dont un absent (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 201\", () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json().data;",
+                  "pm.test(\"2 notes créées\", () => pm.expect(data).to.have.length(2));",
+                  "const absent = data.find((g) => g.status === \"ABSENT\");",
+                  "pm.test(\"absent sans note\", () => pm.expect(absent.score).to.eql(null));",
+                  "pm.environment.set(\"absent_grade_id\", absent.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/assessments/{{assessment_id}}/grades/bulk",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "assessments",
+                "{{assessment_id}}",
+                "grades",
+                "bulk"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"grades\": [\n    {\n      \"enrollment_id\": \"{{enrollment_2}}\",\n      \"status\": \"GRADED\",\n      \"score\": 12\n    },\n    {\n      \"enrollment_id\": \"{{enrollment_3}}\",\n      \"status\": \"ABSENT\",\n      \"score\": null,\n      \"comments\": \"Absent sans justificatif\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Lister - GET /api/grades",
+      "description": "Filtres : assessment_id, enrollment_id, class_id, status.",
+      "item": [
+        {
+          "name": "OK : notes de l’évaluation (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"3 notes\", () => pm.expect(pm.response.json().data).to.have.length(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades?assessment_id={{assessment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ],
+              "query": [
+                {
+                  "key": "assessment_id",
+                  "value": "{{assessment_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "OK : filtre status=ABSENT (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 absent\", () => pm.expect(pm.response.json().data).to.have.length(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades?assessment_id={{assessment_id}}&status=ABSENT",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ],
+              "query": [
+                {
+                  "key": "assessment_id",
+                  "value": "{{assessment_id}}"
+                },
+                {
+                  "key": "status",
+                  "value": "ABSENT"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Erreur : élève (rôle STUDENT) (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{student_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Afficher - GET /api/grades/{id}",
+      "description": "",
+      "item": [
+        {
+          "name": "OK (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"bonne note\", () => pm.expect(pm.response.json().data.id).to.eql(pm.environment.get(\"grade_id\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{grade_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Erreur : note introuvable (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Modifier - PUT /api/grades/{id}",
+      "description": "Le motif (reason) est obligatoire ; une ligne d’historique est écrite automatiquement.",
+      "item": [
+        {
+          "name": "OK : 15 -> 14 avec motif (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"note 14\", () => pm.expect(pm.response.json().data.score).to.eql(14));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{grade_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"GRADED\",\n  \"score\": 14,\n  \"reason\": \"Erreur de calcul\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : sans motif (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"erreur sur reason\", () => pm.expect(pm.response.json().errors).to.have.property(\"reason\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{grade_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"GRADED\",\n  \"score\": 13\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Erreur : note verrouillée (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"message du binôme\", () => pm.expect(pm.response.json().message).to.eql(\"Note deja validee, verrouillee, modification impossible.\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{locked_grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{locked_grade_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"GRADED\",\n  \"score\": 11,\n  \"reason\": \"Tentative après approbation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Historique - GET /api/grades/{id}/histories",
+      "description": "Du plus récent au plus ancien.",
+      "item": [
+        {
+          "name": "OK : 1 modification 15 -> 14 (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));",
+                  "const h = pm.response.json().data;",
+                  "pm.test(\"1 ligne\", () => pm.expect(h).to.have.length(1));",
+                  "pm.test(\"ancienne 15, nouvelle 14\", () => { pm.expect(h[0].old_score).to.eql(15); pm.expect(h[0].new_score).to.eql(14); });",
+                  "pm.test(\"motif gardé\", () => pm.expect(h[0].reason).to.eql(\"Erreur de calcul\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{grade_id}}/histories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{grade_id}}",
+                "histories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Erreur : note introuvable (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/999999/histories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "999999",
+                "histories"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Supprimer - DELETE /api/grades/{id}",
+      "description": "Refusé si la note est verrouillée ou si elle a déjà un historique.",
+      "item": [
+        {
+          "name": "Erreur : note avec historique (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{grade_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Erreur : note verrouillée (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 409\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{locked_grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{locked_grade_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "OK : note sans historique (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades/{{absent_grade_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades",
+                "{{absent_grade_id}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
