@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -18,6 +17,7 @@ use App\Http\Controllers\Api\DeliberationController;
 use App\Http\Controllers\Api\DeliberationResultController;
 use App\Http\Controllers\Api\ReportCardController;
 use App\Http\Controllers\Api\ReportCardItemController;
+use App\Http\Controllers\Api\SubjectController;
 
 // Public authentication routes.
 Route::post('/register', [AuthController::class, 'register']);
@@ -54,4 +54,7 @@ Route::middleware('auth:sanctum')->group(function () {
         'report-card-items/{report_card_item}',
         [ReportCardItemController::class, 'update']
     );
+
+    // Subjects.
+    Route::apiResource('subjects', SubjectController::class);
 });
