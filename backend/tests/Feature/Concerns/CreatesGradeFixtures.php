@@ -3,6 +3,7 @@
 namespace Tests\Feature\Concerns;
 
 use App\Models\Assessment;
+use App\Models\Grade;
 use App\Models\GradeValidation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,26 @@ trait CreatesGradeFixtures
             'role' => $role,
             'account_status' => User::STATUS_APPROVED,
         ]);
+    }
+
+    /**
+     * Crée tout ce qu'il faut pour une évaluation (année, période, classe, matière, barème sur 20, type),
+     * sans l'évaluation elle-même. Renvoie les ids, prêts à envoyer à POST /api/assessments.
+     */
+    protected function createAssessmentContext(): array
+    {
+        $assessment = $this->createAssessment();
+        $context = [
+            'class_subject_id' => $assessment->class_subject_id,
+            'class_id' => $assessment->class_id,
+            'academic_year_id' => $assessment->academic_year_id,
+            'academic_period_id' => $assessment->academic_period_id,
+            'grading_scale_id' => $assessment->grading_scale_id,
+            'assessment_type_id' => $assessment->assessment_type_id,
+        ];
+        $assessment->delete();
+
+        return $context;
     }
 
     /**
@@ -108,6 +129,20 @@ trait CreatesGradeFixtures
         DB::table('enrollments')->where('id', $enrollmentId)->update([
             'status' => $status,
             'ended_at' => '2025-11-30',
+        ]);
+    }
+
+    /**
+     * Inscrit un élève dans la classe de l'évaluation et lui donne une note (GRADED).
+     */
+    protected function gradeStudent(Assessment $assessment, float $score = 10): Grade
+    {
+        return Grade::create([
+            'assessment_id' => $assessment->id,
+            'class_id' => $assessment->class_id,
+            'enrollment_id' => $this->enrollStudent($assessment),
+            'status' => Grade::STATUS_GRADED,
+            'score' => $score,
         ]);
     }
 
