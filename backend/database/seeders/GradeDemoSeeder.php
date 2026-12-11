@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Lancement : php artisan db:seed --class=GradeDemoSeeder
  *
- * Crée une évaluation ouverte avec 3 élèves inscrits (sans note),
+ * Crée une évaluation ouverte avec 3 élèves inscrits (sans note) et 1 élève transféré (inscription inactive),
  * et une évaluation déjà APPROVED (donc verrouillée) avec une note, pour tester le 409.
  * Chaque lancement crée un nouveau jeu de données : on recopie les ids affichés
  * dans l'environnement Postman.
@@ -80,6 +80,18 @@ class GradeDemoSeeder extends Seeder
             ] + $t);
         }
 
+        // Un 4e élève transféré : son inscription n'est plus ACTIVE, on ne doit plus pouvoir le noter.
+        // La base exige une date de fin (ended_at) dès que le statut n'est plus ACTIVE.
+        $transferredStudentId = DB::table('students')->insertGetId([
+            'first_name' => 'Yao', 'last_name' => 'Démo', 'date_of_birth' => '2010-01-04',
+            'gender' => 'Male', 'place_of_birth' => 'Cotonou', 'address' => 'Cotonou',
+        ] + $t);
+        $inactiveEnrollment = DB::table('enrollments')->insertGetId([
+            'student_id' => $transferredStudentId, 'class_id' => $classId, 'academic_year_id' => $yearId,
+            'student_matricule' => 'DEMO-'.$suffix.'-4', 'enrollment_date' => '2025-09-01',
+            'status' => 'TRANSFERRED', 'ended_at' => '2025-11-30',
+        ] + $t);
+
         // Une note dans l'évaluation verrouillée, puis la validation APPROVED qui la verrouille.
         $lockedGrade = Grade::create([
             'enrollment_id' => $enrollments[0], 'assessment_id' => $locked->id, 'class_id' => $classId,
@@ -96,6 +108,7 @@ class GradeDemoSeeder extends Seeder
             'enrollment_1' => $enrollments[0],
             'enrollment_2' => $enrollments[1],
             'enrollment_3' => $enrollments[2],
+            'inactive_enrollment' => $inactiveEnrollment,
             'locked_assessment_id' => $locked->id,
             'locked_grade_id' => $lockedGrade->id,
         ], JSON_PRETTY_PRINT));

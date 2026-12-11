@@ -261,6 +261,58 @@
           }
         },
         {
+          "name": "Erreur : élève transféré, inscription inactive (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Statut 422\", () => pm.response.to.have.status(422));",
+                  "const err = pm.response.json().errors.enrollment_id;",
+                  "pm.test(\"message inscription plus active\", () => pm.expect(err[0]).to.include(\"plus active\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/grades",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "grades"
+              ]
+            },
+            "description": "Un élève dont l'inscription n'est plus ACTIVE (TRANSFERRED, WITHDRAWN, COMPLETED) ne peut plus être noté.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assessment_id\": \"{{assessment_id}}\",\n  \"enrollment_id\": \"{{inactive_enrollment}}\",\n  \"status\": \"GRADED\",\n  \"score\": 12\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Erreur : non connecté (401)",
           "event": [
             {
