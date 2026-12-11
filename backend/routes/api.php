@@ -19,8 +19,9 @@ use App\Http\Controllers\Api\DeliberationResultController;
 use App\Http\Controllers\Api\ReportCardController;
 use App\Http\Controllers\Api\ReportCardItemController;
 use App\Http\Controllers\Api\GradeController;
-use App\Http\Controllers\AssessmentController;
-use App\Http\Controllers\AssessmentTypeController;
+use App\Http\Controllers\Api\AssessmentController;
+use App\Http\Controllers\Api\AssessmentTypeController;
+use App\Http\Controllers\Api\GradeValidationController;
 
 // Public authentication routes.
 Route::post('/register', [AuthController::class, 'register']);
@@ -61,6 +62,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // Évaluations (Dev 3, membre B)
     Route::apiResource('assessment-types', AssessmentTypeController::class);
     Route::apiResource('assessments', AssessmentController::class);
+
+    // Validation des notes (Dev 3, membre B) : soumettre, puis approuver ou rejeter
+    Route::post('/assessments/{assessment}/validations', [GradeValidationController::class, 'submit']);
+    Route::post('/grade-validations/{grade_validation}/approve', [GradeValidationController::class, 'approve']);
+    Route::post('/grade-validations/{grade_validation}/reject', [GradeValidationController::class, 'reject']);
+    Route::apiResource('grade-validations', GradeValidationController::class)->only(['index', 'show']);
 
     // Notes (Dev 3, membre A) : la saisie en lot et l'historique avant apiResource
     Route::post('/assessments/{assessment}/grades/bulk', [GradeController::class, 'bulkStore']);

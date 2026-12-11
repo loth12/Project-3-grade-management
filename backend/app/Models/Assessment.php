@@ -5,9 +5,44 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Assessment extends Model
 {
+    /**
+     * Rôles autorisés à gérer les évaluations et à soumettre leurs notes.
+     */
+    public const MANAGER_ROLES = [
+        User::ROLE_ADMIN,
+        User::ROLE_TEACHER,
+    ];
+
+    /**
+     * L'utilisateur a-t-il le droit de gérer les évaluations ?
+     */
+    public static function canBeManagedBy(?User $user): bool
+    {
+        return $user !== null && in_array($user->role, self::MANAGER_ROLES, true);
+    }
+
+    /**
+     * Retrouve la classe et l'année scolaire d'une matière de classe (class_subjects).
+     * Renvoie un objet { class_id, academic_year_id }, ou null si la matière n'existe pas.
+     * On lit les tables directement : le modèle ClassSubject (Dev 2) n'est pas encore complet.
+     */
+    public static function locateClassSubject(mixed $classSubjectId): ?object
+    {
+        if (! is_numeric($classSubjectId)) {
+            return null;
+        }
+
+        return DB::table('class_subjects')
+            ->join('classes', 'classes.id', '=', 'class_subjects.class_id')
+            ->where('class_subjects.id', $classSubjectId)
+            ->select('class_subjects.class_id', 'classes.academic_year_id')
+            ->first();
+    }
+
     protected $fillable = [
         'title',
         'assessment_type_id',
