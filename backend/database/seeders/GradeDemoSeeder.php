@@ -111,8 +111,15 @@ class GradeDemoSeeder extends Seeder
             'inactive_enrollment' => $inactiveEnrollment,
             'locked_assessment_id' => $locked->id,
             'locked_grade_id' => $lockedGrade->id,
+            // Pour la collection des évaluations et de la validation (créer une évaluation par l'API).
+            'class_id' => $classId,
+            'class_subject_id' => $classSubjectId,
+            'academic_period_id' => $periodId,
+            'grading_scale_id' => $scaleId,
+            'assessment_type_id' => $typeId,
         ], JSON_PRETTY_PRINT));
-        $this->command?->line('Comptes : enseignant.demo@sgms.test et eleve.demo@sgms.test, mot de passe '.self::DEMO_PASSWORD);
+        $this->command?->line('Comptes : enseignant.demo@sgms.test (TEACHER), validateur.demo@sgms.test (ADMIN), '
+            .'eleve.demo@sgms.test (STUDENT), mot de passe '.self::DEMO_PASSWORD);
     }
 
     /**
