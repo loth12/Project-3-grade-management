@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
@@ -8,6 +7,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Student extends Model
 {
+    /**
+     * Attributes that can be assigned in bulk.
+     */
     protected $fillable = [
         'first_name',
         'last_name',
@@ -18,6 +20,9 @@ class Student extends Model
         'phone_number',
     ];
 
+    /**
+     * Define the data types for specific attributes.
+     */
     protected function casts(): array
     {
         return [

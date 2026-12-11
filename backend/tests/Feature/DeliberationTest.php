@@ -195,6 +195,20 @@ class DeliberationTest extends TestCase
             ->assertJsonValidationErrors('status');
     }
 
+    public function test_deliberations_must_be_created_as_drafts(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        [$period, $schoolClass] = $this->createPeriodAndClass();
+
+        $this->postJson('/api/deliberations', [
+            'academic_period_id' => $period->id,
+            'class_id' => $schoolClass->id,
+            'deliberation_date' => '2026-12-15',
+            'status' => 'COMPLETED',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('status');
+    }
+
     public function test_conducted_by_cannot_be_submitted_by_the_client(): void
     {
         $admin = $this->createUser();
@@ -277,13 +291,13 @@ class DeliberationTest extends TestCase
             'academic_period_id' => $deliberation->academic_period_id,
             'class_id' => $deliberation->class_id,
             'deliberation_date' => '2026-12-16',
-            'status' => 'COMPLETED',
+            'status' => 'DRAFT',
             'comments' => 'Deliberation completed.',
         ])->assertOk();
 
         $this->assertDatabaseHas('deliberations', [
             'id' => $deliberation->id,
-            'status' => 'COMPLETED',
+            'status' => 'DRAFT',
             'comments' => 'Deliberation completed.',
             'deliberation_date' => '2026-12-16',
         ]);
@@ -303,6 +317,85 @@ class DeliberationTest extends TestCase
             'id' => $deliberation->id,
             'comments' => 'Updated comments.',
             'status' => 'DRAFT',
+        ]);
+    }
+
+    public function test_deliberation_cannot_be_completed_while_proposals_are_pending(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        $deliberation = $this->createDeliberation();
+        $enrollment = $this->createEnrollmentForDeliberation($deliberation);
+        $teacher = $this->createUser(User::ROLE_TEACHER);
+        $subjectId = DB::table('subjects')->insertGetId([
+            'name' => 'Mathematics',
+            'code' => Str::upper(Str::random(8)),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $classSubjectId = DB::table('class_subjects')->insertGetId([
+            'class_id' => $deliberation->class_id,
+            'subject_id' => $subjectId,
+            'coefficient' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('deliberation_results')->insert([
+            'deliberation_id' => $deliberation->id,
+            'enrollment_id' => $enrollment->id,
+            'class_subject_id' => $classSubjectId,
+            'average' => 12,
+            'decision' => null,
+            'comments' => null,
+            'submitted_by' => $teacher->id,
+            'status' => 'PENDING',
+            'validated_by' => null,
+            'validated_at' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->patchJson("/api/deliberations/{$deliberation->id}", [
+            'status' => 'COMPLETED',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('deliberation_result');
+
+        $this->assertDatabaseHas('deliberations', [
+            'id' => $deliberation->id,
+            'status' => 'DRAFT',
+        ]);
+    }
+
+    public function test_deliberation_cannot_be_completed_until_every_enrollment_has_an_official_result(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        $deliberation = $this->createDeliberation();
+        $this->createEnrollmentForDeliberation($deliberation);
+
+        $this->patchJson("/api/deliberations/{$deliberation->id}", [
+            'status' => 'COMPLETED',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('deliberation_result');
+
+        $this->assertDatabaseHas('deliberations', [
+            'id' => $deliberation->id,
+            'status' => 'DRAFT',
+        ]);
+    }
+
+    public function test_admin_can_complete_a_deliberation_after_all_official_results_are_approved(): void
+    {
+        Sanctum::actingAs($this->createUser());
+        $deliberation = $this->createDeliberation();
+        $this->createOfficialResult($deliberation);
+
+        $this->patchJson("/api/deliberations/{$deliberation->id}", [
+            'status' => 'COMPLETED',
+        ])->assertOk()
+            ->assertJsonPath('deliberation.status', 'COMPLETED');
+
+        $this->assertDatabaseHas('deliberations', [
+            'id' => $deliberation->id,
+            'status' => 'COMPLETED',
         ]);
     }
 
@@ -651,31 +744,9 @@ class DeliberationTest extends TestCase
 
     private function createOfficialResult(
         Deliberation $deliberation
-    ): void {
+    ): Enrollment {
         $adminReviewer = $this->createUser();
-
-        $student = Student::create([
-            'first_name' => 'Test',
-            'last_name' => 'Student',
-            'date_of_birth' => '2010-05-15',
-            'gender' => 'Male',
-            'place_of_birth' => 'Porto-Novo',
-            'address' => 'Test address',
-            'phone_number' => null,
-        ]);
-
-        $schoolClass = $deliberation->schoolClass;
-
-        $enrollment = Enrollment::create([
-            'student_id' => $student->id,
-            'class_id' => $schoolClass->id,
-            'academic_year_id' => $schoolClass->academic_year_id,
-            'student_matricule' => 'TEST-' . Str::upper(Str::random(10)),
-            'enrollment_date' => '2026-09-01',
-            'ended_at' => null,
-            'enrollment_type' => 'NEW',
-            'status' => 'ACTIVE',
-        ]);
+        $enrollment = $this->createEnrollmentForDeliberation($deliberation);
 
         DB::table('deliberation_results')->insert([
             'deliberation_id' => $deliberation->id,
@@ -690,6 +761,33 @@ class DeliberationTest extends TestCase
             'validated_at' => now(),
             'created_at' => now(),
             'updated_at' => now(),
+        ]);
+
+        return $enrollment;
+    }
+
+    private function createEnrollmentForDeliberation(Deliberation $deliberation): Enrollment
+    {
+        $schoolClass = $deliberation->schoolClass;
+        $student = Student::create([
+            'first_name' => 'Test',
+            'last_name' => 'Student',
+            'date_of_birth' => '2010-05-15',
+            'gender' => 'Male',
+            'place_of_birth' => 'Porto-Novo',
+            'address' => 'Test address',
+            'phone_number' => null,
+        ]);
+
+        return Enrollment::create([
+            'student_id' => $student->id,
+            'class_id' => $schoolClass->id,
+            'academic_year_id' => $schoolClass->academic_year_id,
+            'student_matricule' => 'TEST-' . Str::upper(Str::random(10)),
+            'enrollment_date' => '2026-09-01',
+            'ended_at' => null,
+            'enrollment_type' => 'NEW',
+            'status' => 'ACTIVE',
         ]);
     }
 }

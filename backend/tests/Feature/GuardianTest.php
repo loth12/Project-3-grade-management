@@ -285,6 +285,25 @@ class GuardianTest extends TestCase
         ]);
     }
 
+    public function test_linked_guardian_profile_cannot_be_deleted_or_unlinked_implicitly(): void
+    {
+        Sanctum::actingAs($this->createUser(User::ROLE_ADMIN));
+        $user = $this->createUser(User::ROLE_GUARDIAN);
+        $guardian = $this->createGuardian();
+        $guardian->user_id = $user->id;
+        $guardian->save();
+
+        $this->deleteJson("/api/guardians/{$guardian->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'This guardian cannot be deleted while linked to a user account. Unlink the account first.');
+
+        $this->assertDatabaseHas('guardians', [
+            'id' => $guardian->id,
+            'user_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+    }
+
     public function test_guardian_with_students_cannot_be_deleted(): void
     {
         Sanctum::actingAs($this->createUser(User::ROLE_ADMIN));

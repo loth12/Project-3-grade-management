@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use App\Models\User;
 
 class UpdateDeliberationResultRequest extends FormRequest
 {
@@ -23,7 +24,9 @@ class UpdateDeliberationResultRequest extends FormRequest
         }
 
         // Teachers can only edit their own pending proposals.
-        return $user->role === 'TEACHER'
+        return $user->role === User::ROLE_TEACHER
+            && $user->teacher !== null
+            && $user->teacher->is_active === true
             && $result->status === 'PENDING'
             && (int) $result->submitted_by === (int) $user->id;
     }

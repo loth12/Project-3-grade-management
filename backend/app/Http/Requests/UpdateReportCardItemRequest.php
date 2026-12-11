@@ -49,6 +49,7 @@ class UpdateReportCardItemRequest extends FormRequest
                 'teacher_assignments.class_subject_id'
             )
             ->where('teachers.user_id', $user->id)
+            ->where('teachers.is_active', true)
             ->where('class_subjects.class_id', $reportCard->enrollment->class_id)
             ->where('class_subjects.subject_id', $reportCardItem->subject_id)
             ->exists();

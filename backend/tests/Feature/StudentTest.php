@@ -48,12 +48,38 @@ class StudentTest extends TestCase
 
     public function test_non_admin_users_cannot_manage_students(): void
     {
-        Sanctum::actingAs($this->createUser(User::ROLE_TEACHER));
+        $student = $this->createStudent();
 
-        $this->getJson('/api/students')
-            ->assertForbidden();
+        foreach ([
+            User::ROLE_TEACHER,
+            User::ROLE_STUDENT,
+            User::ROLE_GUARDIAN,
+        ] as $role) {
+            Sanctum::actingAs($this->createUser($role));
+
+            $this->getJson('/api/students')
+                ->assertForbidden();
+
+            $this->postJson('/api/students', [
+                'first_name' => 'Test',
+                'last_name' => 'Student',
+                'date_of_birth' => '2005-05-15',
+                'gender' => 'Male',
+                'place_of_birth' => 'Cotonou',
+                'address' => 'Test Address',
+            ])->assertForbidden();
+
+            $this->getJson("/api/students/{$student->id}")
+                ->assertForbidden();
+
+            $this->patchJson("/api/students/{$student->id}", [
+                'first_name' => 'Unauthorized',
+            ])->assertForbidden();
+
+            $this->deleteJson("/api/students/{$student->id}")
+                ->assertForbidden();
+        }
     }
-
     public function test_admin_can_list_students(): void
     {
         Sanctum::actingAs($this->createUser(User::ROLE_ADMIN));
@@ -78,6 +104,23 @@ class StudentTest extends TestCase
             ->assertOk()
             ->assertJsonPath('students.data.0.id', $second->id)
             ->assertJsonPath('students.data.1.id', $first->id);
+    }
+
+    public function test_student_listing_is_paginated(): void
+    {
+        Sanctum::actingAs($this->createUser(User::ROLE_ADMIN));
+
+        for ($i = 1; $i <= 16; $i++) {
+            $this->createStudent([
+                'first_name' => "Student{$i}",
+            ]);
+        }
+
+        $this->getJson('/api/students')
+            ->assertOk()
+            ->assertJsonPath('students.per_page', 15)
+            ->assertJsonPath('students.total', 16)
+            ->assertJsonCount(15, 'students.data');
     }
 
     public function test_admin_can_create_a_student(): void
@@ -267,6 +310,25 @@ class StudentTest extends TestCase
         ]);
     }
 
+    public function test_linked_student_profile_cannot_be_deleted_or_unlinked_implicitly(): void
+    {
+        Sanctum::actingAs($this->createUser(User::ROLE_ADMIN));
+        $user = $this->createUser(User::ROLE_STUDENT);
+        $student = $this->createStudent();
+        $student->user_id = $user->id;
+        $student->save();
+
+        $this->deleteJson("/api/students/{$student->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Student cannot be deleted while linked to a user account. Unlink the account first.');
+
+        $this->assertDatabaseHas('students', [
+            'id' => $student->id,
+            'user_id' => $user->id,
+        ]);
+        $this->assertDatabaseHas('users', ['id' => $user->id]);
+    }
+
     public function test_student_with_enrollments_cannot_be_deleted(): void
     {
         Sanctum::actingAs($this->createUser(User::ROLE_ADMIN));
@@ -357,11 +419,20 @@ class StudentTest extends TestCase
 
     public function test_student_belongs_to_a_user(): void
     {
+        $user = $this->createUser(User::ROLE_STUDENT);
+
         $student = $this->createStudent();
+
+        // Explicitly link the account for this test.
+        $student->user_id = $user->id;
+        $student->save();
 
         $this->assertInstanceOf(
             \Illuminate\Database\Eloquent\Relations\BelongsTo::class,
             $student->user()
         );
+
+        $this->assertNotNull($student->user);
+        $this->assertEquals($user->id, $student->user->id);
     }
 }

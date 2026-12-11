@@ -24,6 +24,11 @@ class UserController extends Controller
         abort_unless($request->user()->role === 'ADMIN', 403);
 
         $users = User::query()
+            ->with([
+                'student:id,user_id',
+                'teacher:id,user_id',
+                'guardian:id,user_id',
+            ])
             ->select([
                 'id',
                 'name',
@@ -35,6 +40,8 @@ class UserController extends Controller
             ])
             ->latest()
             ->paginate(20);
+
+        $users->getCollection()->transform(fn (User $user) => $this->userPayload($user));
 
         return response()->json($users);
     }
@@ -51,16 +58,9 @@ class UserController extends Controller
             403
         );
 
-        return response()->json([
-            'user' => $user->only([
-                'id',
-                'name',
-                'email',
-                'role',
-                'account_status',
-                'is_active',
-            ]),
-        ]);
+        $user->load(['student:id,user_id', 'teacher:id,user_id', 'guardian:id,user_id']);
+
+        return response()->json(['user' => $this->userPayload($user)]);
     }
 
     /**
@@ -76,16 +76,33 @@ class UserController extends Controller
             $request->user()
         );
 
+        $updatedUser->load(['student:id,user_id', 'teacher:id,user_id', 'guardian:id,user_id']);
+
         return response()->json([
             'message' => 'User account updated successfully.',
-            'user' => $updatedUser->only([
-                'id',
-                'name',
-                'email',
-                'role',
-                'account_status',
-                'is_active',
-            ]),
+            'user' => $this->userPayload($updatedUser),
+        ]);
+    }
+
+    /** Return the account with its role-linked profile identifier for administrators. */
+    private function userPayload(User $user): array
+    {
+        $profile = match ($user->role) {
+            User::ROLE_STUDENT => $user->student,
+            User::ROLE_TEACHER => $user->teacher,
+            User::ROLE_GUARDIAN => $user->guardian,
+            default => null,
+        };
+
+        return array_merge($user->only([
+            'id',
+            'name',
+            'email',
+            'role',
+            'account_status',
+            'is_active',
+        ]), [
+            'profile_id' => $profile?->id,
         ]);
     }
 }

@@ -31,7 +31,7 @@ class StudentController extends Controller
     {
         $this->authorizeAdmin($request);
 
-        $students = Student::query()
+       $students = Student::with('user')
             ->latest()
             ->paginate(15);
 
@@ -65,7 +65,7 @@ class StudentController extends Controller
         $this->authorizeAdmin($request);
 
         return response()->json([
-            'student' => $student,
+            'student' => $student->load('user'),
         ]);
     }
 
@@ -82,7 +82,7 @@ class StudentController extends Controller
 
         return response()->json([
             'message' => 'Student information updated successfully.',
-            'student' => $student->fresh(),
+            'student' => $student->fresh()->load('user'),
         ]);
     }
 
@@ -110,6 +110,12 @@ class StudentController extends Controller
         if ($hasGuardians) {
             return response()->json([
                 'message' => 'Student cannot be deleted because they have associated guardians.',
+            ], 409);
+        }
+
+        if ($student->user_id !== null) {
+            return response()->json([
+                'message' => 'Student cannot be deleted while linked to a user account. Unlink the account first.',
             ], 409);
         }
 

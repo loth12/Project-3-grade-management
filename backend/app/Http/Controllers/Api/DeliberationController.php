@@ -6,11 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDeliberationRequest;
 use App\Http\Requests\UpdateDeliberationRequest;
 use App\Models\Deliberation;
+use App\Services\DeliberationResultService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DeliberationController extends Controller
 {
+    public function __construct(
+        private DeliberationResultService $deliberationResultService
+    ) {}
+
     /**
      * Ensure that only administrators can manage deliberations.
      */
@@ -93,30 +99,47 @@ class DeliberationController extends Controller
 
         $data = $request->validated();
 
-        // Protect existing results from changes to their class or academic period.
-        if ($deliberation->deliberationResults()->exists()) {
-            $classChanged = isset($data['class_id'])
-                && (int) $data['class_id'] !== $deliberation->class_id;
+        $updatedDeliberation = DB::transaction(function () use ($deliberation, $data) {
+            $lockedDeliberation = Deliberation::query()
+                ->whereKey($deliberation->id)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-            $periodChanged = isset($data['academic_period_id'])
-                && (int) $data['academic_period_id'] !== $deliberation->academic_period_id;
+            // Protect existing results from changes to their class or period.
+            if ($lockedDeliberation->deliberationResults()->exists()) {
+                $classChanged = isset($data['class_id'])
+                    && (int) $data['class_id'] !== $lockedDeliberation->class_id;
 
-            abort_if(
-                $classChanged || $periodChanged,
-                409,
-                'The class or academic period cannot be changed because deliberation results already exist.'
-            );
-        }
+                $periodChanged = isset($data['academic_period_id'])
+                    && (int) $data['academic_period_id'] !== $lockedDeliberation->academic_period_id;
 
-        $deliberation->update($data);
+                abort_if(
+                    $classChanged || $periodChanged,
+                    409,
+                    'The class or academic period cannot be changed because deliberation results already exist.'
+                );
+            }
 
-        return response()->json([
-            'message' => 'Deliberation updated successfully.',
-            'deliberation' => $deliberation->fresh([
+            $effectiveStatus = $data['status'] ?? $lockedDeliberation->status;
+            if (
+                $effectiveStatus === 'COMPLETED'
+                && $lockedDeliberation->status !== 'COMPLETED'
+            ) {
+                $this->deliberationResultService->assertCanComplete($lockedDeliberation);
+            }
+
+            $lockedDeliberation->update($data);
+
+            return $lockedDeliberation->fresh([
                 'academicPeriod',
                 'schoolClass',
                 'conductor',
-            ]),
+            ]);
+        });
+
+        return response()->json([
+            'message' => 'Deliberation updated successfully.',
+            'deliberation' => $updatedDeliberation,
         ]);
     }
 

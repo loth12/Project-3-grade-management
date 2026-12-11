@@ -98,6 +98,12 @@ class GuardianController extends Controller
             ], 409);
         }
 
+        if ($guardian->user_id !== null) {
+            return response()->json([
+                'message' => 'This guardian cannot be deleted while linked to a user account. Unlink the account first.',
+            ], 409);
+        }
+
         $guardian->delete();
 
         return response()->json([

@@ -199,8 +199,10 @@ class DeliberationResultTest extends TestCase
             'enrollment_id' => $context['enrollment']->id,
             'class_subject_id' => $context['classSubjectId'],
         ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['class_subject_id']);
+            ->assertForbidden();
+
+        $this->postJson('/api/deliberation-results', [])
+            ->assertForbidden();
     }
 
     public function test_teacher_cannot_submit_for_an_enrollment_in_another_class(): void

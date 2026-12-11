@@ -1,0 +1,2 @@
+/** @type {import('tailwindcss').Config} */
+export default { content: ['./index.html', './src/**/*.{js,jsx}'], theme: { extend: { colors: { page: 'var(--bg-page)', card: 'var(--bg-card)', elevated: 'var(--bg-elevated)', active: 'var(--bg-active-nav)', primary: 'var(--primary)', 'primary-muted': 'var(--primary-muted)', secondary: 'var(--secondary)', muted: 'var(--text-secondary)', success: 'var(--success)', warning: 'var(--warning)', line: 'var(--grid-line)' }, borderRadius: { panel: '16px' }, fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui'] } } }, plugins: [] }

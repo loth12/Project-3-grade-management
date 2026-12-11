@@ -3,11 +3,52 @@
 namespace App\Services;
 
 use App\Models\DeliberationResult;
+use App\Models\Deliberation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class DeliberationResultService
 {
+    /**
+     * Ensure a draft deliberation has no unresolved proposals and has an
+     * official result for every enrollment in its class and academic year.
+     * The caller must hold a lock on the deliberation row in a transaction.
+     */
+    public function assertCanComplete(Deliberation $deliberation): void
+    {
+        $hasPendingProposals = DeliberationResult::query()
+            ->where('deliberation_id', $deliberation->id)
+            ->where('status', DeliberationResult::STATUS_PENDING)
+            ->exists();
+
+        if ($hasPendingProposals) {
+            $this->fail('All teacher proposals must be reviewed before completing the deliberation.');
+        }
+
+        $academicYearId = $deliberation->academicPeriod()
+            ->value('academic_year_id');
+
+        $requiredEnrollmentIds = DB::table('enrollments')
+            ->where('class_id', $deliberation->class_id)
+            ->where('academic_year_id', $academicYearId)
+            ->pluck('id');
+
+        $officialEnrollmentIds = DeliberationResult::query()
+            ->where('deliberation_id', $deliberation->id)
+            ->whereIn('enrollment_id', $requiredEnrollmentIds)
+            ->where('status', DeliberationResult::STATUS_APPROVED)
+            ->whereNull('submitted_by')
+            ->whereNull('class_subject_id')
+            ->whereNotNull('decision')
+            ->whereNotNull('validated_by')
+            ->whereNotNull('validated_at')
+            ->pluck('enrollment_id');
+
+        if ($requiredEnrollmentIds->diff($officialEnrollmentIds)->isNotEmpty()) {
+            $this->fail('An approved official result is required for every enrollment before completing the deliberation.');
+        }
+    }
+
     /**
      * Submit a teacher's subject-average proposal.
      *

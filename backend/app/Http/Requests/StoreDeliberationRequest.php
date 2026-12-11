@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Carbon\Carbon;
+use App\Models\User;
 
 class StoreDeliberationRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ class StoreDeliberationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->role === User::ROLE_ADMIN;
     }
 
     /**
@@ -51,7 +52,7 @@ class StoreDeliberationRequest extends FormRequest
             'status' => [
                 'required',
                 'string',
-                Rule::in(['DRAFT', 'COMPLETED']),
+                Rule::in(['DRAFT']),
             ],
 
             'comments' => [

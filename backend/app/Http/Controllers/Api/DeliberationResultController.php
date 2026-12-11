@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDeliberationResultRequest;
 use App\Http\Requests\UpdateDeliberationResultRequest;
 use App\Models\DeliberationResult;
+use App\Models\User;
 use App\Services\DeliberationResultService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,6 +14,27 @@ use Illuminate\Support\Facades\DB;
 
 class DeliberationResultController extends Controller
 {
+    private const WITH = [
+        'deliberation.academicPeriod.academicYear',
+        'deliberation.schoolClass.educationLevel',
+        'deliberation.schoolClass.educationProgram',
+        'deliberation.schoolClass.specialization',
+        'deliberation.schoolClass.academicYear',
+        'enrollment.student',
+        'enrollment.schoolClass.educationLevel',
+        'enrollment.schoolClass.educationProgram',
+        'enrollment.schoolClass.specialization',
+        'enrollment.schoolClass.academicYear',
+        'enrollment.academicYear',
+        'classSubject.schoolClass.educationLevel',
+        'classSubject.schoolClass.educationProgram',
+        'classSubject.schoolClass.specialization',
+        'classSubject.schoolClass.academicYear',
+        'classSubject.subject',
+        'submitter',
+        'validator',
+    ];
+
     public function __construct(
         private DeliberationResultService $deliberationResultService
     ) {
@@ -34,14 +56,15 @@ class DeliberationResultController extends Controller
             'You are not authorized to view deliberation results.'
         );
 
-        $query = DeliberationResult::query()
-            ->with([
-                'deliberation',
-                'enrollment',
-                'classSubject',
-                'submitter',
-                'validator',
-            ]);
+        if ($user->role === User::ROLE_TEACHER) {
+            abort_unless(
+                $user->teacher && $user->teacher->is_active === true,
+                403,
+                'Your account is not linked to an active teacher profile.'
+            );
+        }
+
+        $query = DeliberationResult::query()->with(self::WITH);
 
         if ($user->role === 'TEACHER') {
             $query->where('submitted_by', $user->id);
@@ -102,19 +125,17 @@ class DeliberationResultController extends Controller
         $isOwner = $user?->role === 'TEACHER'
             && (int) $deliberation_result->submitted_by === (int) $user->id;
 
+        if ($user?->role === User::ROLE_TEACHER) {
+            $isOwner = $isOwner && $user->teacher !== null && $user->teacher->is_active === true;
+        }
+
         abort_unless(
             $isAdmin || $isOwner,
             403,
             'You are not authorized to view this deliberation result.'
         );
 
-        $deliberation_result->load([
-            'deliberation',
-            'enrollment',
-            'classSubject',
-            'submitter',
-            'validator',
-        ]);
+        $deliberation_result->load(self::WITH);
 
         return response()->json([
             'deliberation_result' => $deliberation_result,

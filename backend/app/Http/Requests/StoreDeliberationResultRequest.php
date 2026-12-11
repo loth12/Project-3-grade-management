@@ -4,13 +4,24 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
+use App\Models\User;
 use Illuminate\Validation\Validator;
 
 class StoreDeliberationResultRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return in_array($this->user()?->role, ['ADMIN', 'TEACHER'], true);
+        $user = $this->user();
+
+        if ($user?->role === User::ROLE_ADMIN) {
+            return true;
+        }
+
+        $teacher = $user?->role === User::ROLE_TEACHER ? $user->teacher : null;
+
+        return $user?->role === User::ROLE_TEACHER
+            && $teacher !== null
+            && $teacher->is_active === true;
     }
 
     public function rules(): array
@@ -100,12 +111,8 @@ class StoreDeliberationResultRequest extends FormRequest
                     return;
                 }
 
-                // Resolve the teacher profile.
-                $teacherId = DB::table('teachers')
-                    ->where('user_id', $user->id)
-                    ->value('id');
-
-                if (!$teacherId) {
+                $teacher = $user->teacher;
+                if (!$teacher) {
                     $validator->errors()->add(
                         'class_subject_id',
                         'Your account is not linked to a teacher profile.'
@@ -113,6 +120,8 @@ class StoreDeliberationResultRequest extends FormRequest
 
                     return;
                 }
+
+                $teacherId = $teacher->id;
 
                 $classSubjectId = $this->input('class_subject_id');
 

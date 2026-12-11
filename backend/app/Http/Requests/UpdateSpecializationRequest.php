@@ -10,7 +10,7 @@ class UpdateSpecializationRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        return $this->user()?->role === 'ADMIN';
     }
 
     public function rules(): array

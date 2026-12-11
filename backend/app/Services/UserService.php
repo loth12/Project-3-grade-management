@@ -105,6 +105,14 @@ class UserService
 
             $user->save();
 
+            if (
+                !$user->is_active
+                || $user->account_status !== User::STATUS_APPROVED
+                || $user->wasChanged('role')
+            ) {
+                $user->tokens()->delete();
+            }
+
             return $user->refresh();
         });
     }
